@@ -251,7 +251,7 @@ function push(mvx,mvy){
     var nx=Math.round(p.x+ux*step+pxn*(Math.random()*2.4-1.2));
     var ny=Math.round(p.y+uy*step+pyn*(Math.random()*2.4-1.2));
     if(nx<2||ny<2||nx>=cols-2||ny>=rows-2)continue;
-    if(inMouth(nx,ny)){removeP(cands[i].id);bag.push({rgb:p.rgb,name:p.name});continue}
+    if(inMouth(nx,ny)){removeP(cands[i].id);bag.push({rgb:p.rgb,name:p.name});slab("BAG");sval((bag.length*G).toFixed(1)+" g");continue}
     if(inBagBody(nx,ny))continue;
     if(occ[ny*cols+nx]<0){occ[p.y*cols+p.x]=-1;p.x=nx;p.y=ny;occ[ny*cols+nx]=cands[i].id;dirty=true}
     else{ // lateral spill
