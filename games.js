@@ -25,4 +25,5 @@ const GAMES = [
   { name: "Bébé", desc: "Un bébé pleure : donne-lui à manger pour qu'il s'endorme (ZZZ), puis il se réveille, sans fin", emoji: "👶", url: "https://zzzzz-games.github.io/bebe/" },
   { name: "La Clé à Poudre", desc: "Déplace la clé sous le nez : il sniffe la poudre, puis recharge la clé (choisis ta poudre)", emoji: "🔑", url: "https://zzzzz-games.github.io/cle/" },
   { name: "Shop", desc: "Objets uniques dessinés à la main, bientôt", emoji: "🛍️", url: "https://zzzzz-games.github.io/shop/" },
+  { name: "La Table", desc: "Vue du dessus : sers les commandes, choisis les poudres, pese, pousse avec la carte dans le sachet, envoie", emoji: "🃏", url: "https://zzzzz-games.github.io/table/" },
 ];
