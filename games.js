@@ -22,5 +22,5 @@ const GAMES = [
   { name: "Yeux fermés", desc: "Ferme les yeux, garde le doigt posé, ouvre-les au bip : la forme est-elle sous ton doigt ?", emoji: "🙈", url: "https://zzzzz-games.github.io/yeux/" },
   { name: "Ascenseur", desc: "Vue du dessus en pixel art : musique d'attente, la porte s'ouvre, des gens montent, d'autres descendent, sans fin", emoji: "🛗", url: "https://zzzzz-games.github.io/ascenseur/" },
   { name: "Bébé", desc: "Un bébé pleure : donne-lui à manger pour qu'il s'endorme (ZZZ), puis il se réveille, sans fin", emoji: "👶", url: "https://zzzzz-games.github.io/bebe/" },
-  { name: "Boutique", desc: "Objets uniques dessinés à la main, bientôt", emoji: "🛍️", url: "https://zzzzz-games.github.io/boutique/" },
+  { name: "Shop", desc: "Objets uniques dessinés à la main, bientôt", emoji: "🛍️", url: "https://zzzzz-games.github.io/shop/" },
 ];
