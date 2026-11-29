@@ -29,7 +29,7 @@
   }
   .card:hover { transform: translateY(-2px); background: #f3f3f3; }
   .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .card-head .emoji { font-size: 30px; }
+  .card-head .emoji { font-size: 0; width: 44px; height: 44px; flex: none; background: url(4-perso.png) center/contain no-repeat; image-rendering: pixelated; }
   .card-head h2 { font-size: 20px; }
   .card p { color: #555; font-size: 14px; margin-bottom: 14px; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -51,7 +51,7 @@
 </style>
 </head>
 <body>
-  <img class="avatar" src="4-perso.png" alt="Perso">
+
   <h1>Raphaël</h1>
   <div class="sub">Mes jeux</div>
   <div class="games" id="games"></div>
