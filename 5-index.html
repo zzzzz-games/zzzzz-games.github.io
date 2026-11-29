@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raphaël, mes jeux</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #fff;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 32px;
+  }
+  .avatar { height: 130px; width: auto; image-rendering: pixelated; margin-bottom: 16px; }
+  h1 { font-size: 26px; letter-spacing: .5px; }
+  .sub { color: #666; margin: 6px 0 32px; font-size: 15px; }
+  .games { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: #fff;
+    border: 2px solid #111;
+    border-radius: 18px;
+    padding: 18px;
+        transition: transform .15s ease, background .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); background: #f3f3f3; }
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .card-head .emoji { font-size: 30px; }
+  .card-head h2 { font-size: 20px; }
+  .card p { color: #555; font-size: 14px; margin-bottom: 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btns a {
+    flex: 1 1 auto;
+    text-align: center;
+    text-decoration: none;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #111;
+    transition: filter .15s ease;
+  }
+  .btns a:hover { filter: brightness(1.15); }
+  .btns a.secondary { background: #fff; color: #111; border: 2px solid #111; padding: 9px 14px; }
+  footer { margin-top: 40px; color: #888; font-size: 13px; }
+</style>
+</head>
+<body>
+  <img class="avatar" src="4-perso.png" alt="Perso">
+  <h1>Raphaël</h1>
+  <div class="sub">Mes jeux</div>
+  <div class="games" id="games"></div>
+  <footer>© Raphaël</footer>
+
+  <script src="games.js"></script>
+  <script>
+    const wrap = document.getElementById('games');
+    for (const g of GAMES) {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const head = document.createElement('div');
+      head.className = 'card-head';
+      head.innerHTML = '<span class="emoji"></span><h2></h2>';
+      head.querySelector('.emoji').textContent = g.emoji || '🎮';
+      head.querySelector('h2').textContent = g.name;
+      card.appendChild(head);
+
+      if (g.desc) {
+        const p = document.createElement('p');
+        p.textContent = g.desc;
+        card.appendChild(p);
+      }
+
+      const btns = document.createElement('div');
+      btns.className = 'btns';
+      const add = (href, label, secondary) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = label;
+        if (secondary) a.className = 'secondary';
+        btns.appendChild(a);
+      };
+      if (g.url) add(g.url, '▶ Jouer en ligne');
+      if (g.apk) add(g.apk, 'APK Android', true);
+      if (g.web) add(g.web, 'Version web', true);
+      card.appendChild(btns);
+
+      wrap.appendChild(card);
+    }
+  </script>
+</body>
+</html>
