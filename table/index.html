@@ -170,12 +170,12 @@ shelf.addEventListener("pointermove",function(e){
 function endShelf(e){
   if(sd&&!sd.picked&&Math.abs(e.clientX-sd.x0)<10&&Math.abs(e.clientY-sd.y0)<10&&sd.idx>=0)sel(sd.idx);
   sd=null;pour=null;ghost.style.display="none";
-  slab("BAG");
+  slab("BAG");sval((bag.length*G).toFixed(1)+" g");
 }
 shelf.addEventListener("pointerup",endShelf);
 shelf.addEventListener("pointercancel",function(){sd=null;pour=null;ghost.style.display="none"});
-window.addEventListener("pointerup",function(){pour=null;ghost.style.display="none"});
-window.addEventListener("pointercancel",function(){pour=null;ghost.style.display="none"});
+window.addEventListener("pointerup",function(){if(pour){pour=null;slab("BAG");sval((bag.length*G).toFixed(1)+" g")}ghost.style.display="none"});
+window.addEventListener("pointercancel",function(){if(pour){pour=null;slab("BAG");sval((bag.length*G).toFixed(1)+" g")}ghost.style.display="none"});
 function sel(i){selIdx=i;chips.forEach(function(c,j){c.classList.toggle("on",j===i)})}
 
 /* ---------- pouring ---------- */
