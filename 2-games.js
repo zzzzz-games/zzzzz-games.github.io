@@ -1,0 +1,14 @@
+/*
+  LISTE DES JEUX — un jeu par ligne.
+  Pour ajouter un jeu, ajoute une ligne dans le tableau ci-dessous :
+
+    { name: "Nom du jeu", desc: "Description courte", emoji: "🎮", url: "https://lien-pour-jouer/", apk: "https://lien-apk", web: "https://lien-version-web" },
+
+  - url  : bouton "Jouer en ligne" (obligatoire)
+  - apk  : bouton "APK Android" (optionnel, supprime la clé si pas d'APK)
+  - web  : bouton "Version web (fichier)" (optionnel)
+  - emoji: icône affichée à gauche de la carte
+*/
+const GAMES = [
+  { name: "Catharsis", desc: "Jeu de combat 2D — solo et en ligne", emoji: "👊", url: "https://raphael-catharsis.github.io/catharsis/", apk: "https://drive.google.com/file/d/18iKpUprk5xkLrPpDmvzDM5LVpFzpYoxm/view", web: "https://drive.google.com/file/d/1fO-4LFG5z_AkLSqQ4X7G6nysvI1QpvOD/view" },
+];
