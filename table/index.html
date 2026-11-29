@@ -213,6 +213,8 @@ cv.addEventListener("pointermove",function(e){
   if(gesture.type==="card"){
     var tx=px+card.dx,ty=py+card.dy;
     var mvx=tx-card.x,mvy=ty-card.y;
+    var ml=Math.hypot(mvx,mvy);
+    if(ml>4){mvx=mvx/ml*4;mvy=mvy/ml*4}
     card.x+=(mvx)*0.55;card.y+=(mvy)*0.55;
     card.ang+=(Math.atan2(mvy,mvx)*0.25-card.ang)*0.3;
     if(Math.abs(mvx)+Math.abs(mvy)>0.2){push(mvx*0.55,mvy*0.55);dirty=true}
