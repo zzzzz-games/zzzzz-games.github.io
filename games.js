@@ -14,4 +14,5 @@
 const GAMES = [
   { name: "Catharsis", desc: "Jeu de combat 2D, solo et en ligne", emoji: "👊", url: "https://raphael-catharsis.github.io/catharsis/", apk: "https://drive.google.com/file/d/18iKpUprk5xkLrPpDmvzDM5LVpFzpYoxm/view", web: "https://drive.google.com/file/d/1fO-4LFG5z_AkLSqQ4X7G6nysvI1QpvOD/view" },
   { name: "VOX", desc: "Parle dans ton micro, ça apparaît en image pour tout le monde, en direct", emoji: "🎙️", url: "https://raphael-catharsis.github.io/vox/" },
+  { name: "SINUS", desc: "Maintiens le cercle, parle ou chante : ta voix, puis une onde sinusoïdale qui suit ses notes", emoji: "〰️", url: "https://raphael-catharsis.github.io/sinus/" },
 ];
