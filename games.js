@@ -20,4 +20,5 @@ const GAMES = [
   { name: "VOX", desc: "Parle dans ton micro, ça apparaît en image pour tout le monde, en direct", emoji: "🎙️", url: "https://raphael-catharsis.github.io/vox/" },
   { name: "SINUS", desc: "Maintiens le cercle, parle ou chante : ta voix, puis une onde sinusoïdale qui suit ses notes", emoji: "〰️", url: "https://raphael-catharsis.github.io/sinus/" },
   { name: "Yeux fermés", desc: "Ferme les yeux, garde le doigt posé, ouvre-les au bip : la forme est-elle sous ton doigt ?", emoji: "🙈", url: "https://raphael-catharsis.github.io/yeux/" },
+  { name: "Ascenseur", desc: "Vue du dessus en pixel art : musique d'attente, la porte s'ouvre, des gens montent, d'autres descendent, sans fin", emoji: "🛗", url: "https://raphael-catharsis.github.io/ascenseur/" },
 ];
