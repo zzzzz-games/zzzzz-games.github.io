@@ -16,10 +16,10 @@
   - emoji: icône affichée à gauche de la carte
 */
 const GAMES = [
-  { name: "Catharsis", desc: "Jeu de combat 2D, solo et en ligne", emoji: "👊", url: "https://raphael-catharsis.github.io/catharsis/", apk: "https://drive.google.com/file/d/18iKpUprk5xkLrPpDmvzDM5LVpFzpYoxm/view", web: "https://drive.google.com/file/d/1fO-4LFG5z_AkLSqQ4X7G6nysvI1QpvOD/view" },
-  { name: "VOX", desc: "Parle dans ton micro, ça apparaît en image pour tout le monde, en direct", emoji: "🎙️", url: "https://raphael-catharsis.github.io/vox/" },
-  { name: "SINUS", desc: "Maintiens le cercle, parle ou chante : ta voix, puis une onde sinusoïdale qui suit ses notes", emoji: "〰️", url: "https://raphael-catharsis.github.io/sinus/" },
-  { name: "Yeux fermés", desc: "Ferme les yeux, garde le doigt posé, ouvre-les au bip : la forme est-elle sous ton doigt ?", emoji: "🙈", url: "https://raphael-catharsis.github.io/yeux/" },
-  { name: "Ascenseur", desc: "Vue du dessus en pixel art : musique d'attente, la porte s'ouvre, des gens montent, d'autres descendent, sans fin", emoji: "🛗", url: "https://raphael-catharsis.github.io/ascenseur/" },
-  { name: "Bébé", desc: "Un bébé pleure : donne-lui à manger pour qu'il s'endorme (ZZZ), puis il se réveille, sans fin", emoji: "👶", url: "https://raphael-catharsis.github.io/bebe/" },
+  { name: "Catharsis", desc: "Jeu de combat 2D, solo et en ligne", emoji: "👊", url: "https://zzzzz-games.github.io/catharsis/", apk: "https://drive.google.com/file/d/18iKpUprk5xkLrPpDmvzDM5LVpFzpYoxm/view", web: "https://drive.google.com/file/d/1fO-4LFG5z_AkLSqQ4X7G6nysvI1QpvOD/view" },
+  { name: "VOX", desc: "Parle dans ton micro, ça apparaît en image pour tout le monde, en direct", emoji: "🎙️", url: "https://zzzzz-games.github.io/vox/" },
+  { name: "SINUS", desc: "Maintiens le cercle, parle ou chante : ta voix, puis une onde sinusoïdale qui suit ses notes", emoji: "〰️", url: "https://zzzzz-games.github.io/sinus/" },
+  { name: "Yeux fermés", desc: "Ferme les yeux, garde le doigt posé, ouvre-les au bip : la forme est-elle sous ton doigt ?", emoji: "🙈", url: "https://zzzzz-games.github.io/yeux/" },
+  { name: "Ascenseur", desc: "Vue du dessus en pixel art : musique d'attente, la porte s'ouvre, des gens montent, d'autres descendent, sans fin", emoji: "🛗", url: "https://zzzzz-games.github.io/ascenseur/" },
+  { name: "Bébé", desc: "Un bébé pleure : donne-lui à manger pour qu'il s'endorme (ZZZ), puis il se réveille, sans fin", emoji: "👶", url: "https://zzzzz-games.github.io/bebe/" },
 ];
