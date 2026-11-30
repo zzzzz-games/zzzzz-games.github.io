@@ -21,7 +21,7 @@
   #tracking { position:fixed; left:0; width:100%; height:3px; background:rgba(255,255,255,.06); z-index:7; pointer-events:none; opacity:0; }
   /* UI */
   .ui { position:fixed; z-index:10; }
-  #objective { top:14px; left:12px; right:64px; font-size:24px; line-height:1.05; color:#fff;
+  #objective { top:14px; left:12px; right:82px; font-size:24px; line-height:1.05; color:#fff;
     text-shadow:2px 2px 0 #000; background:rgba(0,0,0,.45); padding:8px 10px; border:2px solid rgba(255,255,255,.25); }
   #objective .tag { color:#ffb35c; }
   #clock { top:14px; right:12px; font-size:24px; color:#ffb35c; text-shadow:2px 2px 0 #000;
@@ -33,8 +33,8 @@
     font-size:26px; color:#000; background:#fff; border:none; padding:14px 22px; min-width:240px;
     display:none; text-transform:uppercase; letter-spacing:1px; box-shadow:4px 4px 0 rgba(255,255,255,.25); }
   #act:active { transform:translateX(-50%) translateY(2px); box-shadow:2px 2px 0 rgba(255,255,255,.25); }
-  #mute { top:64px; right:12px; width:44px; height:44px; font-size:24px; color:#fff; background:rgba(0,0,0,.45);
-    border:2px solid rgba(255,255,255,.25); text-align:center; line-height:40px; }
+  #mute { bottom:12px; right:12px; width:44px; height:44px; font-size:24px; color:#fff; background:rgba(0,0,0,.45);
+    border:2px solid rgba(255,255,255,.25); text-align:center; line-height:40px; z-index:11; }
   #hint { left:12px; bottom:12px; font-size:18px; color:rgba(255,255,255,.5); text-shadow:1px 1px 0 #000; }
   /* overlays */
   .screen { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.88); display:flex; flex-direction:column;
@@ -86,7 +86,7 @@
    tape 05 / loiter — traîner la nuit. ZZzzz.
    Tout est fait maison : dessin procédural + sons WebAudio.
    ============================================================ */
-const VER = 'v1';
+const VER = 'v1.1';
 const BW = 195, BH = 422;           // buffer interne (basse rés, façon PS1)
 const WORLD = 960;                  // largeur du monde (px buffer)
 const GROUND = 300;                 // ligne de sol
@@ -328,7 +328,7 @@ function drawBuildings(c, camX){
   rects(c, mx, 120, 240, 4, '#1c2240');
   // enseigne éteinte
   rects(c, mx+40, 132, 160, 22, '#0a0c18');
-  text(c, 'MARCHE MINUIT', mx+52, 137, '#2a3050', 12);
+  text(c, 'MARCHE MINUIT', mx+52, 137, '#3d4570', 12);
   // distributeur HS
   rects(c, mx+20, GROUND-96, 26, 40, '#141a30');
   rects(c, mx+24, GROUND-90, 18, 10, '#20294d');
