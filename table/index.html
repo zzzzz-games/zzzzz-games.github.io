@@ -139,7 +139,7 @@ var chips=[],selIdx=-1;
 var qel=document.createElement("input");qel.id="q";qel.type="text";qel.placeholder="search";qel.autocomplete="off";qel.setAttribute("autocapitalize","off");
 shelf.appendChild(qel);
 qel.addEventListener("pointerdown",function(e){e.stopPropagation()});
-qel.addEventListener("input",function(){var v=qel.value.trim().toLowerCase();chips.forEach(function(c,i){c.style.display=(!v||DATA[i][0].toLowerCase().indexOf(v)>=0)?"flex":"none"});shelf.scrollLeft=0});
+qel.addEventListener("input",function(){var nf=function(x){return x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()};var v=nf(qel.value.trim());chips.forEach(function(c,i){c.style.display=(!v||nf(DATA[i][0]).indexOf(v)>=0)?"flex":"none"});shelf.scrollLeft=0});
 
 DATA.forEach(function(d,idx){
   var el=document.createElement("div");el.className="chip";
