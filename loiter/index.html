@@ -86,7 +86,7 @@
    tape 05 / loiter — traîner la nuit. ZZzzz.
    Tout est fait maison : dessin procédural + sons WebAudio.
    ============================================================ */
-const VER = 'v1.1';
+const VER = 'v1.2';
 const BW = 195, BH = 422;           // buffer interne (basse rés, façon PS1)
 const WORLD = 960;                  // largeur du monde (px buffer)
 const GROUND = 300;                 // ligne de sol
@@ -207,6 +207,21 @@ function startAmbience(){
   const hp = AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=4000;
   const cg = AC.createGain(); cg.gain.value=0.006;
   cr.connect(hp); hp.connect(cg); cg.connect(musGain); cr.start();
+  // chien qui aboie au loin, de temps en temps
+  (function dog(){
+    setTimeout(()=>{
+      if(!muted && AC){
+        [0,0.16].forEach(dt=>{
+          const s=AC.createBufferSource(); s.buffer=noiseBuffer(0.09,false);
+          const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=640; bp.Q.value=2.5;
+          const g=AC.createGain(); const t=AC.currentTime+dt;
+          g.gain.setValueAtTime(0.028,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.09);
+          s.connect(bp); bp.connect(g); g.connect(ambGain); s.start(t); s.stop(t+0.1);
+        });
+      }
+      dog();
+    }, rnd(45000,90000));
+  })();
   // voiture qui passe, de temps en temps
   (function car(){
     setTimeout(()=>{
@@ -297,9 +312,9 @@ function prerenderSky(){
   skyCanvas=document.createElement('canvas'); skyCanvas.width=BW; skyCanvas.height=GROUND-70;
   const sc=skyCanvas.getContext('2d');
   ditherRect(sc,0,0,BW,GROUND-70, PAL.sky0, PAL.sky2, 1);
-  dawnCanvas=document.createElement('canvas'); dawnCanvas.width=BW; dawnCanvas.height=80;
+  dawnCanvas=document.createElement('canvas'); dawnCanvas.width=BW; dawnCanvas.height=260;
   const dc=dawnCanvas.getContext('2d');
-  ditherRect(dc,0,0,BW,80, '#2a1408','#8a4a1c', 1);
+  ditherRect(dc,0,0,BW,260, '#1a0d06','#b35c20', 1);
 }
 function drawSky(c){
   if(!skyCanvas) prerenderSky();
@@ -310,12 +325,13 @@ function drawSky(c){
   st.forEach((p,i)=>{ if((i+((S.t*0.5)|0))%7!==0) c.fillRect(p[0],p[1],1,1); });
   // lune
   c.fillStyle='#d8dcef'; c.fillRect(160,26,7,7); c.fillStyle=PAL.sky0; c.fillRect(163,24,5,5);
-  if(S.dawn>0){ // lever du jour : bande orange qui monte
-    const h=Math.floor(S.dawn*80);
-    c.save(); c.globalAlpha=Math.min(1,S.dawn*1.4);
-    c.drawImage(dawnCanvas, 0, 80-h, BW, h, 0, GROUND-70-h, BW, h);
-    c.restore();
-  }
+}
+function drawDawn(c){
+  if(S.dawn<=0) return;
+  const h=Math.min(260,Math.floor(S.dawn*260));
+  c.save(); c.globalAlpha=Math.min(1,S.dawn*1.3)*0.6;
+  c.drawImage(dawnCanvas, 0, 260-h, BW, h, 0, GROUND+2-h, BW, h);
+  c.restore();
 }
 function drawBuildings(c, camX){
   // silhouettes lointaines
@@ -326,9 +342,10 @@ function drawBuildings(c, camX){
   const mx=520-camX;
   rects(c, mx, 120, 240, GROUND-50, PAL.build);
   rects(c, mx, 120, 240, 4, '#1c2240');
-  // enseigne éteinte
+  // enseigne éteinte, qui grésille par moments
   rects(c, mx+40, 132, 160, 22, '#0a0c18');
-  text(c, 'MARCHE MINUIT', mx+52, 137, '#3d4570', 12);
+  const signFl = (Math.sin(S.t*7)+Math.sin(S.t*13.7))>1.82;
+  text(c, 'MARCHE MINUIT', mx+52, 137, signFl?'#5a68a8':'#3d4570', 12);
   // distributeur HS
   rects(c, mx+20, GROUND-96, 26, 40, '#141a30');
   rects(c, mx+24, GROUND-90, 18, 10, '#20294d');
@@ -458,6 +475,7 @@ function render(){
   drawSky(bx);
   drawBuildings(bx, camX);
   drawGround(bx, camX);
+  drawDawn(bx);
   drawLamp(bx, camX);
   drawBusStop(bx, camX);
   drawBins(bx, camX);
@@ -509,7 +527,7 @@ function nearestInteract(){
   if(S.cart.attached && p>770 && p<840) return {id:'return', label:'Ranger le caddie'};
   for(const b of S.bins){ if(Math.abs(p-b.x)<24 && !S.qDone.fire) return {id:'bin', label:'Fouiller la poubelle', ref:b}; }
   if(Math.abs(p-S.npc.x)<30 && S.lighter && !S.qDone.fire) return {id:'fire', label:'Donner du feu'};
-  if(Math.abs(p-S.door.x)<30 && !S.qDone.door) return {id:'door', label:'Pousser la porte'};
+  if(Math.abs(p-S.door.x)<30) return {id:'door', label:'Pousser la porte'};
   if(Math.abs(p-S.bus.x)<34 && S.qDone.cart && S.qDone.fire && S.qDone.door && !S.qDone.bus) return {id:'bus', label:'S\'asseoir et attendre'};
   return null;
 }
@@ -528,7 +546,7 @@ function interact(){
       if(b.searched){ say('Déjà fouillé. Rien.'); break; }
       b.searched=true; S.binsSearched++;
       blip(180,0.08,'square',0.06);
-      if(S.binsSearched-1 === S.lighterWhere || S.binsSearched>=3){
+      if(S.binsSearched>=3){
         S.lighter=true; blip(880,0.12,'square',0.08); say('Un briquet. La nuit s\'améliore.'); refreshObjective();
       } else {
         say(['Un ticket de caisse. 2019.','Une banane. Pourquoi.','Un gant. Un seul.'][S.binsSearched-1]||'Rien.');
@@ -547,7 +565,8 @@ function interact(){
       break; }
     case 'door':
       S.door.tries++; blip(90,0.12,'sawtooth',0.09);
-      if(S.door.tries<=DOOR_LINES.length){ say(DOOR_LINES[S.door.tries-1]); }
+      if(S.door.defeated){ say(['Non.','Toujours non.','Elle ne bougera plus.','Laisse tomber.'][S.door.tries%4]); }
+      else if(S.door.tries<=DOOR_LINES.length){ say(DOOR_LINES[S.door.tries-1]); }
       else { S.door.defeated=true; S.qDone.door=true; say('La porte a gagné. Tant pis.',3); refreshObjective(); }
       break;
     case 'bus':
@@ -596,12 +615,14 @@ $('start').addEventListener('pointerdown', ()=>{
 let last=performance.now(), stepAcc=0;
 function tick(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now; S.t+=dt;
-  if(S.started && !S.over){
+  if(S.started){
     // marche
     let mv=0;
-    if(pDown && moved) mv = pX > cv.width*0.5 ? 1 : -1;
-    if(keys.left) mv=-1; if(keys.right) mv=1;
-    if(S.sitting) mv=0;
+    if(!S.over){
+      if(pDown && moved) mv = pX > cv.width*0.5 ? 1 : -1;
+      if(keys.left) mv=-1; if(keys.right) mv=1;
+      if(S.sitting) mv=0;
+    }
     S.walking = mv!==0;
     if(mv){
       S.dir=mv;
@@ -631,9 +652,9 @@ function tick(now){
     // attente du bus → l'aube → générique
     if(S.bus.waiting && !S.qDone.bus){
       S.bus.waitT+=dt;
-      if(S.bus.waitT>10 && S.bus.waitT<11) say('00h14. Rien.');
+      if(S.bus.waitT>10 && S.bus.waitT<11) say('Rien.');
       if(S.bus.waitT>22 && S.bus.waitT<23) say('Une voiture. Pas un bus.');
-      if(S.bus.waitT>34 && S.bus.waitT<35) say('01h03. Évidemment.');
+      if(S.bus.waitT>34 && S.bus.waitT<35) say('Toujours rien. Évidemment.');
       if(S.bus.waitT>42){
         S.qDone.bus=true; S.bus.waiting=false; S.over=true;
         say('Le bus n\'est pas venu.',3);
@@ -645,7 +666,7 @@ function tick(now){
         say('La nuit recommence. Sans raison.',3); }
     }
     // bouton d'action
-    const it = nearestInteract();
+    const it = S.over ? null : nearestInteract();
     const ab=$('act');
     if(it){ ab.textContent=it.label; ab.style.display='block'; } else ab.style.display='none';
   }
