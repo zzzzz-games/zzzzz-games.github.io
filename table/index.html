@@ -4,38 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
-<title>Powder Table</title>
-<meta property="og:title" content="Powder Table">
+<title>tape 04 / table</title>
+<meta property="og:title" content="tape 04 / table">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-family:'VT323','Courier New',monospace;-webkit-user-select:none;user-select:none}
 #orderbar{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:8px;background:rgba(12,12,12,.95);border-bottom:3px solid #eee;padding:8px 10px;min-height:44px;box-sizing:border-box}
-#served{font-size:20px;color:#7dff8a;white-space:nowrap}
-#order{flex:1;text-align:center;font-size:19px;color:#fff;line-height:1.15}
+#served{font-size:26px;color:#9dff9f;white-space:nowrap}
+#order{flex:1;text-align:center;font-size:26px;color:#fff;line-height:1.1;text-shadow:2px 2px 0 #000}
 #order .nm{white-space:nowrap}
 #order .dot{display:inline-block;width:10px;height:10px;margin:0 3px 0 6px;vertical-align:-1px;image-rendering:pixelated}
-#clear{font:bold 13px sans-serif;background:#c0262d;color:#fff;border:2px solid #eee;border-radius:10px;padding:6px 9px;cursor:pointer;touch-action:manipulation}
+#clear{font:bold 16px sans-serif;background:#c0262d;color:#fff;border:2px solid #eee;border-radius:10px;padding:6px 9px;cursor:pointer;touch-action:manipulation}
 #clear:active{transform:translateY(2px)}
-#shelf{position:fixed;top:60px;left:0;right:0;z-index:6;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;background:rgba(12,12,12,.92);border-bottom:3px solid #eee;padding:7px 8px;touch-action:pan-x;scrollbar-width:none}
+#shelf{position:fixed;top:72px;left:0;right:0;z-index:6;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;background:rgba(12,12,12,.92);border-bottom:3px solid #eee;padding:7px 8px;touch-action:pan-x;scrollbar-width:none}
 #shelf::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:5px;background:#161616;border:2px solid #666;border-radius:9px;padding:4px 7px;cursor:grab;color:#ddd;font-size:17px;line-height:1;white-space:nowrap}
+.chip{flex:none;display:flex;align-items:center;gap:5px;background:#161616;border:2px solid #666;border-radius:9px;padding:4px 7px;cursor:grab;color:#ddd;font-size:23px;line-height:1;white-space:nowrap;color:#fff}
 .chip.on{border-color:#ffd23f;color:#fff;box-shadow:0 0 0 2px #ffd23f55}
-.chip canvas{width:14px;height:14px;image-rendering:pixelated;flex:none}
-#stage{position:fixed;left:0;right:0;bottom:0;top:118px;z-index:1}
+.chip canvas{width:18px;height:18px;image-rendering:pixelated;flex:none}
+#stage{position:fixed;left:0;right:0;bottom:0;top:134px;z-index:1}
 #c{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
 #scale{position:fixed;right:10px;bottom:10px;z-index:5;background:rgba(15,15,15,.88);border:3px solid #eee;border-radius:14px;padding:6px 10px;color:#fff;text-align:center;pointer-events:none}
-#scale .lab{font-size:14px;color:#9fd7ff}
-#scale .val{font-size:30px;line-height:1}
-#brand{position:fixed;left:10px;bottom:8px;z-index:5;color:#444;font-size:15px;letter-spacing:3px;pointer-events:none}
-#banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;font-size:40px;color:#7dff8a;text-shadow:3px 3px 0 #000;display:none;text-align:center;pointer-events:none;white-space:nowrap}
+#scale .lab{font-size:20px;color:#bfe6ff}
+#scale .val{font-size:40px;line-height:1}
+#brand{position:fixed;left:10px;bottom:8px;z-index:5;color:#666;font-size:15px;letter-spacing:3px;pointer-events:none}
+#banner{white-space:pre-line;position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;font-size:46px;line-height:1.05;color:#9dff9f;background:rgba(0,0,0,.8);border:3px solid currentColor;padding:8px 14px;text-shadow:3px 3px 0 #000;display:none;text-align:center;pointer-events:none;max-width:92vw}
 #banner.bad{color:#ff5d5d}
 #banner.warn{color:#ffd23f}
 #ghost{position:fixed;z-index:9;display:none;pointer-events:none;background:#161616;border:2px solid #ffd23f;border-radius:9px;padding:4px 7px;color:#fff;font-size:17px;white-space:nowrap;transform:translate(-50%,-130%)}
-#hint{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;text-align:center;color:#eee;font-size:22px;line-height:1.7;padding:24px;cursor:pointer}
+#hint{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:30px;line-height:1.5;padding:24px;cursor:pointer}
 #hint b{color:#ffd23f}
 #scan{position:fixed;inset:0;z-index:7;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);opacity:.5}
+#grain{position:fixed;inset:-50%;z-index:7;pointer-events:none;opacity:.10;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");animation:gr .6s steps(6) infinite}
+@keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+#vig{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
 </style>
 </head>
 <body>
@@ -46,8 +49,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-fa
 <div id="brand">ZZzzz</div>
 <div id="banner"></div>
 <div id="ghost"></div>
-<div id="scan"></div>
-<div id="hint"><div><b>POWDER TABLE</b><br>Drag a name onto the table, hold to pour.<br>The card pushes powder. Fill the bag, weigh it,<br>then swipe the bag up to serve the order.</div></div>
+<div id="scan"></div><div id="grain"></div><div id="vig"></div>
+<div id="hint"><div><b>GOAL: fill the order.</b><br>Drag the names from the top onto the table, push the powder into the bag with the card, then swipe the bag up.<br><br><b>Tap to start.</b></div></div>
 <script>
 "use strict";
 /* name, colour codes: w blanc, o blanc casse, b beige, h jaunatre, p jaune pale, y jaune,
@@ -89,7 +92,7 @@ var served=0;try{served=+(localStorage.getItem("pt_served")||0)}catch(_){ }
 var order=null,bag=[],pour=null,dirty=true;
 var card={x:60,y:60,ang:0,grab:false,dx:0,dy:0,lx:0,ly:0};
 var bagR={x:0,y:0,w:0,h:0,mw:0,mh:0,fly:0,shake:0};
-var CW=11,CH=7; // card half-size in cells
+var CW=18,CH=11; // card half-size in cells
 
 function buildStage(){
   var r=stage.getBoundingClientRect();
@@ -216,7 +219,7 @@ cv.addEventListener("pointermove",function(e){
     var ml=Math.hypot(mvx,mvy);
     if(ml>4){mvx=mvx/ml*4;mvy=mvy/ml*4}
     card.x+=(mvx)*0.55;card.y+=(mvy)*0.55;
-    card.ang+=(Math.atan2(mvy,mvx)*0.25-card.ang)*0.3;
+    if(Math.hypot(mvx,mvy)>0.3){var ta=Math.atan2(mvy,mvx)+Math.PI/2,df=ta-card.ang;df=((df+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;card.ang+=df*0.45}
     if(Math.abs(mvx)+Math.abs(mvy)>0.2){push(mvx*0.55,mvy*0.55);dirty=true}
   }else{gesture.x1=px;gesture.y1=py}
 });
@@ -284,10 +287,10 @@ function serve(){
   for(var n in need)if(!have[n]||have[n]<0.5)miss.push(n);
   var off=Math.round((bagWeight()-order.grams)*10)/10;
   if(miss.length){
-    banner("MISSING: "+miss.join(" + "),"bad");bagR.shake=18;return;
+    banner("MISSING:\n"+miss.join(" + "),"bad");bagR.shake=18;return;
   }
   if(Math.abs(off)>2){
-    banner((off>0?"+":"")+off+" g OFF","warn");bagR.shake=18;return;
+    banner((off>0?"TOO MUCH: +":"TOO LITTLE: ")+Math.abs(off)+" g","warn");bagR.shake=18;return;
   }
   bagR.fly=1;banner("SERVED! +1","ok");
 }
@@ -372,6 +375,33 @@ function render(){
 document.getElementById("hint").addEventListener("pointerdown",function(){
   document.getElementById("hint").style.display="none";
 });
+
+var AC=null;
+function startAudio(){
+  if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(_){return}
+  var m=AC.createGain();m.gain.value=.18;m.connect(AC.destination);
+  var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1100;lp.connect(m);
+  var b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.05;
+  var hs=AC.createBufferSource();hs.buffer=b;hs.loop=true;hs.connect(lp);hs.start();
+  var chords=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]],step=0,t0=AC.currentTime+.1;
+  function bar(){
+    var c=chords[step%4];step++;
+    c.forEach(function(f){
+      var o=AC.createOscillator(),g=AC.createGain();o.type="triangle";
+      o.frequency.value=f*(1+(Math.random()-.5)*.006);
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.25,t0+.4);g.gain.linearRampToValueAtTime(0,t0+3.6);
+      o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+3.7);
+    });
+    var kk=AC.createOscillator(),kg=AC.createGain();kk.type="sine";
+    kk.frequency.setValueAtTime(110,t0);kk.frequency.exponentialRampToValueAtTime(40,t0+.3);
+    kg.gain.setValueAtTime(.5,t0);kg.gain.exponentialRampToValueAtTime(.001,t0+.35);
+    kk.connect(kg);kg.connect(m);kk.start(t0);kk.stop(t0+.4);
+    t0+=3.6;
+  }
+  bar();setInterval(function(){while(t0<AC.currentTime+4)bar()},1000);
+}
+document.addEventListener("pointerdown",startAudio,{once:true});
 var ro=new ResizeObserver(function(){buildStage()});
 ro.observe(stage);
 buildStage();updServed();newOrder();
