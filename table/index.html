@@ -39,6 +39,8 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;font-fa
 #grain{position:fixed;inset:-50%;z-index:7;pointer-events:none;opacity:.10;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");animation:gr .6s steps(6) infinite}
 @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
 #vig{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+#q{flex:none;width:120px;background:#000;color:#fff;border:2px solid #9fd7ff;border-radius:9px;font:23px VT323,monospace;padding:3px 7px;outline:none}
+#q::placeholder{color:#8aa}
 </style>
 </head>
 <body>
@@ -134,6 +136,11 @@ function removeP(id){var p=P[id];occ[p.y*cols+p.x]=-1;freeIds.push(id);dirty=tru
 /* ---------- shelf ---------- */
 var shelf=document.getElementById("shelf"),ghost=document.getElementById("ghost");
 var chips=[],selIdx=-1;
+var qel=document.createElement("input");qel.id="q";qel.type="text";qel.placeholder="search";qel.autocomplete="off";qel.setAttribute("autocapitalize","off");
+shelf.appendChild(qel);
+qel.addEventListener("pointerdown",function(e){e.stopPropagation()});
+qel.addEventListener("input",function(){var v=qel.value.trim().toLowerCase();chips.forEach(function(c,i){c.style.display=(!v||DATA[i][0].toLowerCase().indexOf(v)>=0)?"flex":"none"});shelf.scrollLeft=0});
+
 DATA.forEach(function(d,idx){
   var el=document.createElement("div");el.className="chip";
   var sw=document.createElement("canvas");sw.width=4;sw.height=4;
