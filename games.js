@@ -27,5 +27,4 @@ const GAMES = [
   { name: "Shop", desc: "Objets uniques dessinés à la main, bientôt", emoji: "🛍️", url: "https://zzzzz-games.github.io/shop/" },
   { name: "La Table", desc: "Vue du dessus : sers les commandes, choisis les poudres, pese, pousse avec la carte dans le sachet, envoie", emoji: "🃏", url: "https://zzzzz-games.github.io/table/" },
   { name: "Loiter", desc: "Traîner la nuit devant un supermarché fermé. C'est tout.", emoji: "🌙", url: "https://zzzzz-games.github.io/loiter/" },
-  { name: "Wait", desc: "Test : le reel du labyrinthe", emoji: "🎞️", url: "https://zzzzz-games.github.io/wait/" },
 ];
