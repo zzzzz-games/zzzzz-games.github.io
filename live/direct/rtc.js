@@ -164,6 +164,7 @@ var ZZRTC = (function () {
       if (m.t === "hostup") { if (!pc || (!open && Date.now() - since > 10000) || pc.connectionState === "failed" || pc.connectionState === "closed") { reset(); o.onClosed(); join(); } return; }
       if (m.to !== id) return;
       if (m.t === "offer") {
+        if (o.onOffer) o.onOffer();
         var key = JSON.stringify(m.sdp);
         if (pc && key === lastOffer) { if (answer) sg.send({ t: "answer", to: "host", from: id, sdp: answer }); return; }
         lastOffer = key;
