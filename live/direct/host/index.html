@@ -22,7 +22,7 @@
   <div class="bar" id="audioinfo"></div>
   <div class="bar"><select id="adev" style="font:inherit;padding:8px;max-width:260px;display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio (Stereo Mix / cable virtuel / micro)</button></div>
   <div id="journal" style="margin-top:10px;font:12px monospace;color:#666;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
-  <div class="chat">
+  <div class="chat" style="display:none">
     <div class="log" id="log"></div>
     <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
   </div>
@@ -37,6 +37,7 @@
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
   var rtc = null, stream = null, privKey = null;
+  window.ZZ_SIGN = function (t) { return privKey ? ZZAuth.sign(privKey, t) : Promise.resolve(""); };
   var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; info.parentNode.appendChild(srv);
   function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
   function srvState(ok, t) { srv.textContent = t; srv.style.color = ok ? "#0a0" : "#c00"; }
@@ -155,5 +156,7 @@
     document.getElementById("pass").onkeydown = function (e) { if (e.key === "Enter") tryUnlock(); };
   }
 </script>
+<script>window.ZZ_CHAT_HOST = true;</script>
+<script src="../../p-4k9d2/chat.js"></script>
 </body>
 </html>
