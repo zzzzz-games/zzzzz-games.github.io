@@ -32,6 +32,19 @@ var ZZRTC = (function () {
       if (!stream) return;
       stream.getTracks().forEach(function (t) { if (!v.pc.getSenders().some(function (s) { return s.track === t; })) v.pc.addTrack(t, stream); });
     }
+    function applyParams(pc) {
+      pc.getSenders().forEach(function (snd) {
+        if (!snd.track) return;
+        try {
+          var p = snd.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+          if (snd.track.kind === "video") {
+            var w = (snd.track.getSettings && snd.track.getSettings().width) || 1280;
+            p.encodings[0].maxBitrate = 2200000; p.encodings[0].maxFramerate = 24; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1280);
+          } else { p.encodings[0].maxBitrate = 128000; }
+          snd.setParameters(p).catch(function () {});
+        } catch (e) {}
+      });
+    }
     function make(id) {
       if (views[id]) { if (Date.now() - views[id].t < 12000) return; drop(id, views[id]); }
       var pc = new RTCPeerConnection(ICE), v = { pc: pc, open: false, pend: [], t: Date.now(), last: 0 };
@@ -61,7 +74,7 @@ var ZZRTC = (function () {
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
-        v.pc.setRemoteDescription(m.sdp).then(function () { v.pend.splice(0).forEach(function (c) { v.pc.addIceCandidate(c).catch(function () {}); }); }).catch(function () {});
+        v.pc.setRemoteDescription(m.sdp).then(function () { applyParams(v.pc); v.pend.splice(0).forEach(function (c) { v.pc.addIceCandidate(c).catch(function () {}); }); }).catch(function () {});
       } else if (m.t === "ice") {
         if (v.pc.remoteDescription) v.pc.addIceCandidate(m.c).catch(function () {}); else v.pend.push(m.c);
       }
@@ -127,7 +140,7 @@ var ZZRTC = (function () {
       if (sg.status !== "SUBSCRIBED") return;
       if (!open && (Date.now() - since > 15000)) { reset(); join(); }
     }, 3000);
-    return { isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
+    return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
   }
   return { host: host, viewer: viewer };
 })();
