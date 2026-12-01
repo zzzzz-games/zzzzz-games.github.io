@@ -39,6 +39,7 @@
       }
       if (!verified) return;
       if (m.t === "chat") addLine(log, String(m.n || "").slice(0, 20) + ": ", String(m.x || "").slice(0, 300));
+      else if (m.t === "avatar" && window.ZZ_onAvatar) window.ZZ_onAvatar(m.d);
       else if (m.t === "count") info.textContent = m.n + (m.n > 1 ? " spectateurs" : " spectateur");
     }
   });
