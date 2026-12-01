@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
+<title>Choisir mon code</title>
+<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:30px auto;padding:0 16px}input,textarea,button{font:inherit;width:100%;padding:12px;margin:8px 0;border:2px solid #111;border-radius:10px}button{background:#111;color:#fff;font-weight:600;cursor:pointer}textarea{height:180px;font-size:12px}</style></head>
+<body>
+<h2>Choisis ton code de diffuseur</h2>
+<p>Ce code ne quitte jamais cet ecran. Il sert a prouver que c'est toi qui diffuses. Choisis-en un long (10 caracteres ou plus) et note-le.</p>
+<input id="p1" type="password" placeholder="Ton code" autocomplete="new-password">
+<input id="p2" type="password" placeholder="Ton code encore une fois" autocomplete="new-password">
+<button id="go">Creer</button>
+<p id="msg"></p>
+<textarea id="out" readonly style="display:none"></textarea>
+<script src="../auth.js"></script>
+<script>
+document.getElementById("go").onclick = async function () {
+  var a = p1.value, b = p2.value, m = document.getElementById("msg");
+  if (a.length < 10) { m.textContent = "Trop court (10 caracteres minimum)."; return; }
+  if (a !== b) { m.textContent = "Les deux codes sont differents."; return; }
+  m.textContent = "Un instant...";
+  var k = await ZZAuth.generate(a);
+  var o = document.getElementById("out"); o.value = JSON.stringify(k); o.style.display = "block"; o.select();
+  m.textContent = "Copie tout le texte ci-dessous et envoie-le moi dans le chat. Il ne contient pas ton code.";
+};
+</script></body></html>
