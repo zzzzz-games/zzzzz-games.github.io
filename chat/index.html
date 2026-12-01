@@ -39,10 +39,24 @@
     padding: 0 18px; font-size: 16px; cursor: pointer;
   }
   #err { color: #c55; font-size: 12px; padding: 4px 14px; display: none; }
+  #ask {
+    position: fixed; inset: 0; background: #fff; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  #ask p { font-size: 18px; }
+  #ask input {
+    border: 1px solid #ccc; border-radius: 20px; padding: 10px 14px; font-size: 16px; outline: none; text-align: center;
+  }
+  #ask.hidden { display: none; }
 </style>
 </head>
 <body>
 <header>zzz chat</header>
+<div id="ask">
+  <p>Ton pseudo ?</p>
+  <input id="nick" maxlength="20" autocomplete="off">
+  <button id="go" type="button">OK</button>
+</div>
 <main id="msgs"></main>
 <div id="err">connexion perdue… ça revient tout seul</div>
 <form id="f">
@@ -61,11 +75,20 @@
   var err = document.getElementById('err');
 
   var user = (localStorage.getItem('zzzuser') || '').trim();
-  if (!user) {
-    user = ((prompt('Ton pseudo ?') || '').trim().slice(0, 20))
+  var ask = document.getElementById('ask');
+  var nick = document.getElementById('nick');
+  function pickPseudo() {
+    user = (nick.value || '').trim().slice(0, 20)
       || ('Invité-' + Math.floor(Math.random() * 1000));
+    localStorage.setItem('zzzuser', user);
+    ask.className = 'hidden';
+    input.focus();
   }
-  localStorage.setItem('zzzuser', user);
+  if (user) { ask.className = 'hidden'; }
+  else {
+    document.getElementById('go').onclick = pickPseudo;
+    nick.onkeydown = function (e) { if (e.key === 'Enter') pickPseudo(); };
+  }
 
   var seen = {};
   function hue(name) {
