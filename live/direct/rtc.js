@@ -30,6 +30,7 @@ var ZZRTC = (function () {
 
   function host(o) {
     var views = {}, stream = null, sg;
+    var vidOff = false;
     function count() { return Object.keys(views).filter(function (k) { return views[k].open; }).length; }
     function bc(m) { Object.keys(views).forEach(function (k) { var d = views[k].dc; if (d && d.readyState === "open") d.send(JSON.stringify(m)); }); }
     function log(t) { if (o.onLog) o.onLog(t); }
@@ -42,6 +43,10 @@ var ZZRTC = (function () {
     function addTracks(v) {
       if (!stream) return;
       stream.getTracks().forEach(function (t) { if (!v.pc.getSenders().some(function (s) { return s.track === t; })) v.pc.addTrack(t, stream); });
+      if (vidOff) vsend(v.pc, null);
+    }
+    function vsend(pc, track) { /* mode son seul: la piste video n'est plus envoyee (le micro/son continue), sans renegociation */
+      try { pc.getTransceivers().forEach(function (tr) { if (tr.receiver && tr.receiver.track && tr.receiver.track.kind === "video" && tr.sender) tr.sender.replaceTrack(track).catch(function () {}); }); } catch (e) {}
     }
     function applyParams(pc) {
       pc.getSenders().forEach(function (snd) {
@@ -72,7 +77,7 @@ var ZZRTC = (function () {
       pc.onicecandidate = function (e) { if (e.candidate && v.sent) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
-      v.dc.onopen = function () { v.open = true; pushCount(); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
+      v.dc.onopen = function () { v.open = true; pushCount(); try { if (vidOff) v.dc.send(JSON.stringify({ t: "mode", m: "audio" })); } catch (e) {} try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
       v.dc.onclose = function () { v.open = false; drop(id, v); };
       v.dc.onmessage = async function (ev) {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -118,6 +123,12 @@ var ZZRTC = (function () {
     var n15 = 0; tick(function () { if (sg.status === "SUBSCRIBED" && ++n15 % 3 === 0) sg.send({ t: "hostup" }); }, 5000);
     return {
       broadcast: bc, count: count,
+      setVideo: function (on) {
+        vidOff = !on; var vt = stream && stream.getVideoTracks()[0];
+        Object.keys(views).forEach(function (k) { vsend(views[k].pc, on ? (vt || null) : null); });
+        bc({ t: "mode", m: on ? "video" : "audio" });
+      },
+      videoOn: function () { return !vidOff; },
       setStream: function (s) {
         stream = s;
         if (s) s.getTracks().forEach(function (t) { t.onended = function () { log("piste " + t.kind + " arretee"); }; t.onmute = function () { log("piste " + t.kind + " muette (rien ne joue ?)"); }; t.onunmute = function () { log("piste " + t.kind + " reprise"); }; });
