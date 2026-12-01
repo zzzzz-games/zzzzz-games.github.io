@@ -31,7 +31,7 @@
 <script src="../auth.js?v=3"></script>
 <script src="../keys.js?v=3"></script>
 <script src="../common.js?v=3"></script>
-<script src="../rtc.js?v=3"></script>
+<script src="../rtc.js?v=4"></script>
 <script>
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
@@ -77,7 +77,7 @@
       var s = cv.captureStream(10), ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination();
       o.connect(d); o.start(); s.addTrack(d.stream.getAudioTracks()[0]); return s;
     }
-    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 }, width: { max: 1600 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   }
   document.getElementById("start").onclick = async function () {
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
@@ -166,5 +166,6 @@
 <script src="../../p-4k9d2/chat.js?v=3"></script>
 <script src="../../p-4k9d2/allo.js?v=3"></script>
 <script src="../../p-4k9d2/gif.js?v=4"></script>
+<script src="../rec.js?v=4"></script>
 </body>
 </html>
