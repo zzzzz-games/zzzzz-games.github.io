@@ -6,17 +6,21 @@
 <h2>Cle du diffuseur (ce PC)</h2>
 <p>Cree une cle qui reste sur CE PC, dans CE navigateur. Elle ne sort jamais et personne ne peut la lire, pas meme toi. Elle prouve que c'est toi qui diffuses et qui moderes le chat. Seule la partie publique (inutile pour usurper) est a m'envoyer.</p>
 <p>A faire une seule fois, avec le navigateur que tu utilises pour diffuser. Si tu changes de PC ou vides les donnees du site, refais-le.</p>
-<button id="go">Creer la cle de ce PC</button>
+<button id="go">1 clic : creer la cle de ce PC</button>
+<button id="cp" style="display:none;background:#ff3d0a">Copier le texte</button>
 <p id="msg"></p>
 <textarea id="out" readonly style="display:none"></textarea>
 <script src="../auth.js"></script>
 <script>
 var go = document.getElementById("go"), m = document.getElementById("msg"), o = document.getElementById("out");
-function show(pub, t) { o.value = JSON.stringify(pub); o.style.display = "block"; o.select(); m.textContent = t; }
+var cp = document.getElementById("cp");
+function copy() { o.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} if (navigator.clipboard) navigator.clipboard.writeText(o.value).then(function () { m.textContent = "Copie ! Colle-le maintenant dans le chat avec moi (clic droit > Coller)."; }, function () { if (ok) m.textContent = "Copie ! Colle-le maintenant dans le chat avec moi."; }); else if (ok) m.textContent = "Copie ! Colle-le maintenant dans le chat avec moi."; }
+function show(pub, t) { o.value = JSON.stringify(pub); o.style.display = "block"; cp.style.display = "block"; o.select(); m.textContent = t; }
+cp.onclick = copy;
 ZZAuth.localLoad().then(function (k) { if (k && k.pub) { show(k.pub, "Une cle existe deja sur ce PC. Voici sa partie publique (a m'envoyer si besoin). Recreer une cle remplace l'ancienne."); go.textContent = "Remplacer par une nouvelle cle"; } });
 go.onclick = async function () {
   if (o.style.display === "block" && !confirm("Remplacer la cle ? Il faudra m'envoyer la nouvelle partie publique.")) return;
-  try { m.textContent = "Un instant..."; var pub = await ZZAuth.localCreate(); show(pub, "Cle creee. Copie tout le texte ci-dessous et envoie-le moi dans le chat (c'est la partie publique, sans danger)."); }
+  try { m.textContent = "Un instant..."; var pub = await ZZAuth.localCreate(); show(pub, "Cle creee. Copie du texte en cours..."); copy(); }
   catch (e) { m.textContent = "Impossible de creer la cle dans ce navigateur (navigation privee ?). Essaie un onglet normal de Chrome ou Edge."; }
 };
 </script></body></html>
