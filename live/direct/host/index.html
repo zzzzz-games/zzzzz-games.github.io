@@ -14,6 +14,7 @@
   <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Pret.</div></div>
   <div class="bar">
     <button id="start">Partager mon ecran + le son</button>
+    <button id="aud" class="sec" style="display:none">Son seul (couper l'image)</button>
     <button id="stop" class="sec" style="display:none">Arreter le live</button>
     <span id="info">0 spectateur</span>
   </div>
@@ -86,7 +87,7 @@
     ai.textContent = hasAudio ? "Son capture : OK" : "AUCUN SON CAPTE. Cause probable : dans la fenetre de partage, il faut cliquer sur l'onglet 'Ecran entier' (pas 'Fenetre') puis cocher 'Partager aussi l'audio du systeme' en bas, avant de cliquer Partager. Clique 'Arreter le live' et recommence. Sinon utilise le bouton 'Ajouter une entree audio' ci-dessous.";
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("addaudio").style.display = "inline-block";
-    document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block";
+    document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
     stream.getVideoTracks()[0].onended = stopLive;
     startMeter(stream);
     rtc.setStream(stream);
@@ -126,7 +127,14 @@
     } catch (e) {}
   }
   function stopMeter() { if (meterT) clearInterval(meterT); meterT = null; try { meterCtx && meterCtx.close(); } catch (e) {} meterCtx = null; }
+  function setAudioOnly(a) {
+    var b = document.getElementById("aud"); if (rtc) rtc.setVideo(!a);
+    b.textContent = a ? "Remettre l'ecran" : "Son seul (couper l'image)"; b.setAttribute("data-a", a ? "1" : "0"); v.style.opacity = a ? "0.25" : "1";
+    if (a) setStatus("MODE SON SEUL : les spectateurs entendent le son, l'image n'est plus envoyee."); else setStatus("");
+  }
+  document.getElementById("aud").onclick = function () { setAudioOnly(this.getAttribute("data-a") !== "1"); };
   function stopLive() {
+    if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
     stopMeter();
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     if (rtc) rtc.setStream(null);
