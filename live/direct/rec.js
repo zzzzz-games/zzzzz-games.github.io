@@ -14,8 +14,11 @@
     btn = document.createElement("button"); btn.id = "rec"; btn.className = "sec"; btn.textContent = "REC"; btn.style.display = "none";
     ind = document.createElement("span"); ind.style.cssText = "display:none;align-items:center;gap:7px;color:#c00;font-weight:700";
     ind.innerHTML = '<span style="width:12px;height:12px;background:#c00;display:inline-block"></span><span id="rect">0:00</span>';
+    var dl = document.createElement("a"); dl.id = "recdl"; dl.className = "sec"; dl.textContent = "Telecharger la video"; dl.style.cssText = "display:none;text-decoration:none";
+    dl.onclick = function () { if (!window.__recBlob) return; var a = document.createElement("a"); a.href = URL.createObjectURL(window.__recBlob.b); a.download = window.__recBlob.n; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000); dl.style.display = "none"; };
     bar.insertBefore(btn, bar.children[1] ? bar.children[1] : null);
     bar.insertBefore(ind, btn.nextSibling);
+    bar.insertBefore(dl, ind.nextSibling);
     btn.onclick = toggle;
     setInterval(function () {
       var v = document.getElementById("v"), on = !!(v && v.srcObject);
@@ -33,7 +36,7 @@
         var d = new Date(), pad = function (x) { return (x < 10 ? "0" : "") + x; };
         var h = await showSaveFilePicker({ suggestedName: "zzzzz-live-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + "." + ext, types: [{ description: "Video", accept: { [mime.split(";")[0]]: ["." + ext] } }] });
         writable = await h.createWritable();
-      } catch (e) { if (e && e.name === "AbortError") return; }
+      } catch (e) { writable = null; /* annule ou impossible: enregistrement en memoire, telechargement a la fin */ }
     }
     try { rec = new MediaRecorder(v.srcObject, { mimeType: mime, videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 }); }
     catch (e) { try { rec = new MediaRecorder(v.srcObject); } catch (e2) { btn.textContent = "REC impossible"; rec = null; return; } }
@@ -47,12 +50,12 @@
       if (writable) { try { await writable.close(); } catch (x) {} writable = null; }
       if (chunks.length) {
         var b = new Blob(chunks, { type: mime.split(";")[0] }); chunks = [];
-        var a = document.createElement("a"); a.href = URL.createObjectURL(b);
-        a.download = "zzzzz-live-" + Date.now() + "." + (mime.indexOf("mp4") >= 0 ? "mp4" : "webm"); a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
+        window.__recBlob = { b: b, n: "zzzzz-live-" + Date.now() + "." + (mime.indexOf("mp4") >= 0 ? "mp4" : "webm") };
+        var dl = document.getElementById("recdl"); if (dl) dl.style.display = "inline-block";
       }
       window.__recDone = true;
     };
+    window.__recBlob = null; var dlb = document.getElementById("recdl"); if (dlb) dlb.style.display = "none";
     rec.start(5000);
     t0 = Date.now(); ind.style.display = "inline-flex"; btn.textContent = "Stop REC";
     timer = setInterval(function () { var el = document.getElementById("rect"); if (el) el.textContent = fmt(Date.now() - t0); }, 500);
