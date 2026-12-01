@@ -14,6 +14,7 @@
   ov.onclick = function () { setMuted(false); };
   v.onclick = function () { if (v.muted) setMuted(false); };
   function showStream(s) { v.srcObject = s; setStatus(""); v.play().catch(function () {}); snd.style.display = "inline-block"; ov.style.display = v.muted ? "block" : "none"; }
+  var ao = document.createElement("style"); ao.textContent = ".audioonly .video{background:transparent!important;border-color:transparent!important}.audioonly .video video{opacity:0}"; document.head.appendChild(ao);
   setStatus("Connexion...");
   rtc = ZZRTC.viewer({
     onServer: function (ok) { if (ok) setStatus("Connexion au live..."); else setStatus("Connexion au serveur..."); },
@@ -26,8 +27,8 @@
     onStream: function (s) { if (verified) showStream(s); else pendingStream = s; },
     onWeak: function () { setStatus("Connexion instable, reconnexion..."); },
     onGood: function () { if (v.srcObject) setStatus(""); },
-    onStreamEnd: function () { v.srcObject = null; setStatus("Le live est termine."); snd.style.display = "none"; },
-    onClosed: function () { v.srcObject = null; pendingStream = null; snd.style.display = "none"; ov.style.display = "none"; info.textContent = ""; setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); },
+    onStreamEnd: function () { document.documentElement.classList.remove("audioonly"); v.srcObject = null; setStatus("Le live est termine."); snd.style.display = "none"; },
+    onClosed: function () { document.documentElement.classList.remove("audioonly"); v.srcObject = null; pendingStream = null; snd.style.display = "none"; ov.style.display = "none"; info.textContent = ""; setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); },
     onData: async function (m) {
       if (!m) return;
       if (m.t === "auth") {
@@ -40,6 +41,7 @@
       if (!verified) return;
       if (m.t === "chat") addLine(log, String(m.n || "").slice(0, 20) + ": ", String(m.x || "").slice(0, 300));
       else if (m.t === "avatar" && window.ZZ_onAvatar) window.ZZ_onAvatar(m.d);
+      else if (m.t === "mode") document.documentElement.classList.toggle("audioonly", m.m === "audio");
       else if (m.t === "count") info.textContent = m.n + (m.n > 1 ? " spectateurs" : " spectateur");
     }
   });
