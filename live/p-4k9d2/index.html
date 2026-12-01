@@ -7,11 +7,12 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../direct/common.css">
 <style>
-  /* PERSONNALISE ICI le cadre et le fond. Test rapide: ajoute ?c=ff00aa&w=14&r=30&bg=111111 au lien */
-  :root { --frame-color: #111111; --frame-width: 8px; --frame-radius: 18px; --page-bg: #ffffff; --screen-width: 72%; }
+  /* PERSONNALISE ICI. Test rapide: ajoute ?c=ff00aa&w=6&bg=111111 au lien (c = couleur du contour, w = epaisseur, bg = fond) */
+  :root { --frame-color: #111111; --frame-width: 0px; --page-bg: #ffffff; --screen-width: 72%; }
+  * { border-radius: 0 !important; box-shadow: none !important; font-family: Arial, Helvetica, sans-serif !important; }
   body { background: var(--page-bg); }
   .wrap { max-width: 1100px; }
-  .video { width: var(--screen-width); max-width: 860px; margin: 24px auto 0; border: var(--frame-width) solid var(--frame-color); border-radius: var(--frame-radius); box-shadow: 0 0 0 2px #fff, 0 10px 30px rgba(0,0,0,.25); }
+  .video { width: var(--screen-width); max-width: 860px; margin: 24px auto 0; border: var(--frame-width) solid var(--frame-color); }
   .bar { justify-content: center; }
   .chat { max-width: 860px; margin-left: auto; margin-right: auto; }
   @media (max-width: 700px) { :root { --screen-width: 100%; } }
@@ -20,8 +21,7 @@
   (function () { var q = new URLSearchParams(location.search), r = document.documentElement.style;
     if (q.get("c")) r.setProperty("--frame-color", "#" + q.get("c").replace(/[^0-9a-fA-F]/g, "").slice(0, 6));
     if (q.get("bg")) r.setProperty("--page-bg", "#" + q.get("bg").replace(/[^0-9a-fA-F]/g, "").slice(0, 6));
-    if (q.get("w")) r.setProperty("--frame-width", Math.min(40, parseInt(q.get("w")) || 8) + "px");
-    if (q.get("r")) r.setProperty("--frame-radius", Math.min(60, parseInt(q.get("r")) || 18) + "px");
+    if (q.get("w")) r.setProperty("--frame-width", Math.min(40, parseInt(q.get("w")) || 0) + "px");
   })();
 </script>
 </head>
