@@ -24,6 +24,8 @@
       else addLine(log, "", "Connecte au chat", true);
     },
     onStream: function (s) { if (verified) showStream(s); else pendingStream = s; },
+    onWeak: function () { setStatus("Connexion instable, reconnexion..."); },
+    onGood: function () { if (v.srcObject) setStatus(""); },
     onStreamEnd: function () { v.srcObject = null; setStatus("Le live est termine."); snd.style.display = "none"; },
     onClosed: function () { v.srcObject = null; pendingStream = null; snd.style.display = "none"; ov.style.display = "none"; info.textContent = ""; setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); },
     onData: async function (m) {
