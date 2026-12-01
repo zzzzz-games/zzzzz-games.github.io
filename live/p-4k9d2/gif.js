@@ -61,6 +61,25 @@
       s.el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) rotate(" + (s.rot + d).toFixed(1) + "deg) scale(" + sc.toFixed(2) + ")";
       s.el.style.opacity = age > s.life - 1500 ? Math.max(0, (s.life - age) / 1500).toFixed(2) : "1";
     });
+    /* collisions entre GIFs: rebond elastique (masses egales), ignore les GIFs tenus ou pilotes a distance */
+    var cols = [];
+    ks.forEach(function (k) { var s = sprites[k]; if (!s || s.drag || (s.rem && now - s.rem < 600)) return; cols.push(k); });
+    for (var ci = 0; ci < cols.length; ci++) for (var cj = ci + 1; cj < cols.length; cj++) {
+      var a = sprites[cols[ci]], b = sprites[cols[cj]]; if (!a || !b) continue;
+      var awA = Math.max(1, W - a.w), ahA = Math.max(1, H - a.h), awB = Math.max(1, W - b.w), ahB = Math.max(1, H - b.h);
+      var ax = a.u * awA + a.w / 2, ay = a.v * ahA + a.h / 2, bx = b.u * awB + b.w / 2, by = b.v * ahB + b.h / 2;
+      var dx = bx - ax, dy = by - ay, rs = (a.w + a.h + b.w + b.h) / 4 + 6;
+      var d2 = dx * dx + dy * dy; if (d2 >= rs * rs || d2 < 1) continue;
+      var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (rs - d) / 2 + .5;
+      a.u -= nx * ov / awA; a.v -= ny * ov / ahA; b.u += nx * ov / awB; b.v += ny * ov / ahB;
+      var avx = a.vu * awA, avy = a.vv * ahA, bvx = b.vu * awB, bvy = b.vv * ahB;
+      var an = avx * nx + avy * ny, bn = bvx * nx + bvy * ny;
+      avx += (bn - an) * nx; avy += (bn - an) * ny; bvx += (an - bn) * nx; bvy += (an - bn) * ny;
+      a.vu = avx / awA; a.vv = avy / ahA; b.vu = bvx / awB; b.vv = bvy / ahB;
+      var mA = Math.hypot(a.vu, a.vv) || 1, dA = Math.hypot(a.du, a.dv) || .05; a.du = a.vu / mA * dA; a.dv = a.vv / mA * dA;
+      var mB = Math.hypot(b.vu, b.vv) || 1, dB = Math.hypot(b.du, b.dv) || .05; b.du = b.vu / mB * dB; b.dv = b.vv / mB * dB;
+      a.vr = Math.max(-300, Math.min(300, a.vr + 120)); b.vr = Math.max(-300, Math.min(300, b.vr - 120));
+    }
     raf = requestAnimationFrame(tick);
   }
   function hit(px, py, target) {
