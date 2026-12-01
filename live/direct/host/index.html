@@ -76,7 +76,7 @@
       var s = cv.captureStream(10), ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination();
       o.connect(d); o.start(); s.addTrack(d.stream.getAudioTracks()[0]); return s;
     }
-    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 20, max: 24 }, width: { max: 1600 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 }, width: { max: 1600 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   }
   document.getElementById("start").onclick = async function () {
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
