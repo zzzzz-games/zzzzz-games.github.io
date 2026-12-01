@@ -62,7 +62,7 @@
     rtc = ZZRTC.host({
       onState: srvState,
       onLog: function (t) { var j = document.getElementById("journal"), d = new Date(); j.textContent += d.toTimeString().slice(0, 8) + " " + t + "\n"; j.scrollTop = j.scrollHeight; },
-      onViewers: function (n) { info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
+      onViewers: function (n) { if (window.ZZAllo) ZZAllo.hostCount(n); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
       onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
       avatar: function () { try { return localStorage.getItem("zzAvatar") || ""; } catch (e) { return ""; } },
       sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
@@ -155,5 +155,7 @@
 </script>
 <script>window.ZZ_CHAT_HOST = true;</script>
 <script src="../../p-4k9d2/chat.js"></script>
+<script src="../../p-4k9d2/allo.js"></script>
+<script src="../../p-4k9d2/gif.js"></script>
 </body>
 </html>
