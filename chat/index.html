@@ -61,8 +61,9 @@
   var err = document.getElementById('err');
 
   var user = (localStorage.getItem('zzzuser') || '').trim();
-  while (!user) {
-    user = (prompt('Ton pseudo ?') || '').trim().slice(0, 20);
+  if (!user) {
+    user = ((prompt('Ton pseudo ?') || '').trim().slice(0, 20))
+      || ('Invité-' + Math.floor(Math.random() * 1000));
   }
   localStorage.setItem('zzzuser', user);
 
