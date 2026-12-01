@@ -1,5 +1,6 @@
 // Connexion directe (WebRTC) avec signalisation par Supabase Realtime (gratuit)
 var ZZRTC = (function () {
+  try { ICE.iceCandidatePoolSize = 2; } catch (e) {}
   var SUPA_URL = "https://yascqopdkfglhslbnbmw.supabase.co";
   var SUPA_KEY = "sb_publishable_m2IiCyaE3hcW77y4ZNZOew_OwkZESAI";
   var ROOM = "zz-live-7k3q9x2m" + (new URLSearchParams(location.search).get("room") ? "-" + new URLSearchParams(location.search).get("room").replace(/[^a-z0-9]/gi, "").slice(0, 12) : "");
@@ -49,7 +50,7 @@ var ZZRTC = (function () {
           var p = snd.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
           if (snd.track.kind === "video") {
             var w = (snd.track.getSettings && snd.track.getSettings().width) || 1280;
-            p.encodings[0].maxBitrate = 1800000; p.encodings[0].maxFramerate = 20; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1280);
+            p.encodings[0].maxBitrate = 1300000; p.encodings[0].maxFramerate = 15; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1024); try { snd.track.contentHint = "detail"; } catch (e) {}
           } else { p.encodings[0].maxBitrate = 128000; }
           snd.setParameters(p).catch(function () {});
         } catch (e) {}
@@ -61,13 +62,14 @@ var ZZRTC = (function () {
       views[id] = v;
       
       pc.onnegotiationneeded = async function () {
-        try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 4000); v.answered = false; v.offer = pc.localDescription; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
+        try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 1500); v.answered = false; v.offer = pc.localDescription; v.sent = true; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
       };
       pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") { log("spectateur " + id.slice(0, 4) + " : connexion perdue"); drop(id, v); } };
       pc.oniceconnectionstatechange = function () {
         log("spectateur " + id.slice(0, 4) + " : " + pc.iceConnectionState);
         if (pc.iceConnectionState === "disconnected") setTimeout(function () { if (views[id] === v && pc.iceConnectionState === "disconnected") { try { pc.restartIce(); } catch (e) {} } }, 3000);
       };
+      pc.onicecandidate = function (e) { if (e.candidate && v.sent) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
       v.dc.onopen = function () { v.open = true; pushCount(); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
@@ -128,11 +130,12 @@ var ZZRTC = (function () {
   }
 
   function viewer(o) {
-    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null;
+    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false;
     function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
     function join() { since = Date.now(); sg.send({ t: "join", from: id }); }
     function mk() {
-      pc = new RTCPeerConnection(ICE);
+      pc = new RTCPeerConnection(ICE); ansSent = false; var me = pc;
+      pc.onicecandidate = function (e) { if (e.candidate && ansSent && pc === me) sg.send({ t: "ice", to: "host", from: id, c: e.candidate }); };
       
       pc.ontrack = function (e) { o.onStream(e.streams[0]); e.streams[0].onremovetrack = function () { if (!e.streams[0].getTracks().length) o.onStreamEnd(); }; };
       pc.ondatachannel = function (e) {
@@ -158,7 +161,7 @@ var ZZRTC = (function () {
         p.setRemoteDescription(m.sdp).then(function () {
           pend.splice(0).forEach(function (c) { p.addIceCandidate(c).catch(function () {}); });
           return p.createAnswer();
-        }).then(function (a) { return p.setLocalDescription(a); }).then(function () { return gathered(p, 4000); }).then(function () { answer = p.localDescription; sg.send({ t: "answer", to: "host", from: id, sdp: answer }); }).catch(function () {});
+        }).then(function (a) { return p.setLocalDescription(a); }).then(function () { return gathered(p, 1500); }).then(function () { answer = p.localDescription; ansSent = true; sg.send({ t: "answer", to: "host", from: id, sdp: answer }); }).catch(function () {});
       } else if (m.t === "ice" && pc) {
         if (pc.remoteDescription) pc.addIceCandidate(m.c).catch(function () {}); else pend.push(m.c);
       }
