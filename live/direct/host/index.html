@@ -28,10 +28,10 @@
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../auth.js"></script>
-<script src="../keys.js"></script>
-<script src="../common.js"></script>
-<script src="../rtc.js"></script>
+<script src="../auth.js?v=2"></script>
+<script src="../keys.js?v=2"></script>
+<script src="../common.js?v=2"></script>
+<script src="../rtc.js?v=2"></script>
 <script>
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
@@ -151,19 +151,20 @@
   document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
   var startBtn = document.getElementById("start");
   var nk = document.getElementById("nokeys");
-  function keyProblem(t) { nk.textContent = t; nk.style.display = "block"; startBtn.disabled = true; setStatus(t); }
+  function keyProblem(t) { nk.textContent = t + " Tu peux diffuser quand meme, mais sans moderation (supprimer/bloquer)."; nk.style.display = "block"; }
   if (!ZZ_KEYS) { nk.style.display = "block"; initRtc(); }
   ZZAuth.localLoad().then(function (k) {
     if (k && k.priv) privKey = k.priv;
     if (!ZZ_KEYS) return;
-    if (!k || !k.priv) { keyProblem("Cle de diffuseur absente sur ce navigateur. Ouvre setup.html sur ce PC pour la creer."); return; }
-    if (JSON.stringify([k.pub.x, k.pub.y]) !== JSON.stringify([ZZ_KEYS.pub.x, ZZ_KEYS.pub.y])) { keyProblem("La cle de ce navigateur ne correspond pas a celle publiee. Refais setup.html puis envoie la nouvelle cle publique."); return; }
+    if (!k || !k.priv) { keyProblem("Pas de cle de diffuseur sur ce navigateur (setup.html pas fait ici)."); initRtc(); return; }
+    var pubs = ZZ_KEYS.pubs || (ZZ_KEYS.pub ? [ZZ_KEYS.pub] : []);
+    if (!pubs.some(function (p) { return p.x === k.pub.x && p.y === k.pub.y; })) { keyProblem("La cle de ce navigateur ne correspond pas a celle publiee (refais setup.html ici pour moderer)."); privKey = null; initRtc(); return; }
     initRtc();
   });
 </script>
 <script>window.ZZ_CHAT_HOST = true;</script>
-<script src="../../p-4k9d2/chat.js"></script>
-<script src="../../p-4k9d2/allo.js"></script>
-<script src="../../p-4k9d2/gif.js"></script>
+<script src="../../p-4k9d2/chat.js?v=2"></script>
+<script src="../../p-4k9d2/allo.js?v=2"></script>
+<script src="../../p-4k9d2/gif.js?v=2"></script>
 </body>
 </html>
