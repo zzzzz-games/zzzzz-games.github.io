@@ -1,2 +1,2 @@
-// Rempli apres la configuration du code (voir host/setup.html). null = pas encore de code.
+// Cle PUBLIQUE du diffuseur (verification seulement). null = pas encore activee. Format: { pub: {...jwk} }. Aucune cle privee ici.
 var ZZ_KEYS = null;
