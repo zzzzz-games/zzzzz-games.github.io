@@ -19,7 +19,7 @@
     <span id="info">0 spectateur</span>
   </div>
   <div class="bar"><img id="avprev" alt="" style="width:56px;height:56px;border-radius:50%;background:#bdbdbd;object-fit:cover;display:block"><button id="avbtn" class="sec">Choisir mon avatar</button><input type="file" id="avfile" accept="image/*" style="display:none"><span id="avmsg" style="font-size:13px;color:#666"></span></div>
-  <div class="bar"><button id="bgbtn" class="sec">Image de fond</button><button id="banbtn" class="sec">Image de banniere</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg" style="font-size:13px;color:#666"></span></div>
+  <div class="bar"><button id="bgbtn" class="sec">Changer l'image de fond</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg" style="font-size:13px;color:#666"></span></div>
   <div class="bar" id="audioinfo"></div>
   <div class="bar"><select id="adev" style="font:inherit;padding:8px;max-width:260px;display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio (Stereo Mix / cable virtuel / micro)</button></div>
   <div id="journal" style="margin-top:10px;font:12px monospace;color:#666;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
@@ -48,9 +48,7 @@
     document.getElementById("avbtn").onclick = function () { f.click(); };
   (function () {
     var f = document.getElementById("bgfile"), msg = document.getElementById("bgmsg"), kind = "bg";
-    function pick(k) { kind = k; f.value = ""; f.click(); }
-    document.getElementById("bgbtn").onclick = function () { pick("bg"); };
-    document.getElementById("banbtn").onclick = function () { pick("ban"); };
+    document.getElementById("bgbtn").onclick = function () { f.value = ""; f.click(); };
     document.getElementById("bgdef").onclick = function () {
       try { localStorage.removeItem("zzBg"); localStorage.removeItem("zzBan"); } catch (e) {}
       if (rtc) { rtc.broadcast({ t: "bg", d: "" }); rtc.broadcast({ t: "ban", d: "" }); }
@@ -64,9 +62,9 @@
         cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
         var q = 0.8, d = cv.toDataURL("image/jpeg", q); while (d.length > 400000 && q > 0.3) { q -= 0.1; d = cv.toDataURL("image/jpeg", q); }
         URL.revokeObjectURL(u);
-        try { localStorage.setItem(kind === "ban" ? "zzBan" : "zzBg", d); } catch (e) { msg.textContent = "Image trop lourde pour ce navigateur."; return; }
-        if (rtc) rtc.broadcast({ t: kind, d: d });
-        msg.textContent = (kind === "ban" ? "Banniere" : "Fond") + " applique chez les spectateurs (" + Math.round(d.length / 1024) + " Ko).";
+        try { localStorage.setItem("zzBg", d); localStorage.setItem("zzBan", d); } catch (e) { msg.textContent = "Image trop lourde pour ce navigateur."; return; }
+        if (rtc) { rtc.broadcast({ t: "bg", d: d }); rtc.broadcast({ t: "ban", d: d }); }
+        msg.textContent = "Image appliquee chez les spectateurs (" + Math.round(d.length / 1024) + " Ko).";
       };
       im.onerror = function () { msg.textContent = "Image illisible, essaie un JPG ou PNG."; };
       im.src = u;
