@@ -42,14 +42,19 @@
     if (calls[c.peer]) { try { calls[c.peer].close(); } catch (e) {} }
     calls[c.peer] = peer.call(c.peer, stream);
   }
+  var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; document.getElementById("info").parentNode.appendChild(srv);
+  function srvState(ok, t) { srv.textContent = t; srv.style.color = ok ? "#0a0" : "#c00"; }
   function initPeer() {
+    if (peer && !peer.destroyed) return;
+    srvState(false, "Serveur : connexion...");
     peer = new Peer(HOST_ID, { config: ICE });
-    peer.on("open", function () { setStatus("Pret. Clique sur 'Partager mon ecran + le son'."); });
+    peer.on("open", function () { srvState(true, "Serveur : connecte"); if (!stream) setStatus("Pret. Clique sur 'Partager mon ecran + le son'."); });
     peer.on("error", function (e) {
-      if (e.type === "unavailable-id") setStatus("Une autre page diffuseur est deja ouverte (ferme-la, attends 30 s, recharge).");
-      else setStatus("Erreur (" + e.type + ")");
+      if (e.type === "unavailable-id") { srvState(false, "Serveur : ancien diffuseur encore enregistre, nouvel essai..."); setTimeout(initPeer, 6000); }
+      else if (e.type === "network" || e.type === "server-error" || e.type === "socket-error" || e.type === "socket-closed") { srvState(false, "Serveur : coupe, reconnexion..."); }
     });
-    peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on("close", function () { conns = {}; calls = {}; pushCount(); srvState(false, "Serveur : reconnexion..."); setTimeout(initPeer, 2000); });
+    peer.on("disconnected", function () { srvState(false, "Serveur : reconnexion..."); try { peer.reconnect(); } catch (e) {} });
     peer.on("connection", function (c) {
       c.on("open", function () {
         if (count() >= 40) { c.close(); return; }
@@ -101,6 +106,19 @@
   }
   document.getElementById("go").onclick = sendHost;
   document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
+  // Surveillance (Worker, non ralentie quand l'onglet est en arriere-plan): garde le diffuseur enregistre chez le serveur
+  try {
+    var wk = new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)},4000)"], { type: "text/javascript" })));
+    wk.onmessage = function () {
+      if (!peer) return;
+      if (peer.destroyed) { initPeer(); return; }
+      if (peer.disconnected) { srvState(false, "Serveur : reconnexion..."); try { peer.reconnect(); } catch (e) {} return; }
+      try {
+        if (peer.socket && peer.socket._wsOpen && peer.socket._wsOpen()) { peer.socket.send({ type: "HEARTBEAT" }); srvState(true, "Serveur : connecte"); }
+        else { srvState(false, "Serveur : reconnexion..."); peer.reconnect(); }
+      } catch (e) {}
+    };
+  } catch (e) {}
   var startBtn = document.getElementById("start");
   if (!ZZ_KEYS) { document.getElementById("nokeys").style.display = "block"; initPeer(); }
   else {
