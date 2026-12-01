@@ -10,6 +10,8 @@
 <body>
 <div class="banner" id="banner">ZZzzz LIVE : TON ECRAN DE DIFFUSION<small>Garde cette page ouverte pendant tout le live</small></div>
 <div class="wrap">
+  <div id="lock" style="display:none;margin-bottom:16px"><input id="pass" type="password" placeholder="Ton code de diffuseur" style="font:inherit;padding:10px;border:2px solid #111;border-radius:10px;width:260px"> <button id="unlock">Debloquer</button> <span id="lockmsg" style="color:#c00"></span></div>
+  <div id="nokeys" style="display:none;margin-bottom:16px;padding:10px;border:2px solid #c00;border-radius:10px;color:#c00">Pas encore de code de diffuseur : n'importe qui pourrait prendre ta place. Va sur setup.html pour en choisir un.</div>
   <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Pret.</div></div>
   <div class="bar">
     <button id="start">Partager mon ecran + le son</button>
@@ -23,12 +25,14 @@
   </div>
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../auth.js"></script>
+<script src="../keys.js"></script>
 <script src="../common.js"></script>
 <script>
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
-  var peer, conns = {}, calls = {}, stream = null, banned = {};
+  var peer, conns = {}, calls = {}, stream = null, privKey = null;
   function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
   function count() { return Object.keys(conns).length; }
   function broadcast(m) { Object.keys(conns).forEach(function (k) { if (conns[k].open) conns[k].send(m); }); }
@@ -52,7 +56,10 @@
         conns[c.peer] = c; pushCount(); callViewer(c);
       });
       var last = 0;
-      c.on("data", function (m) {
+      c.on("data", async function (m) {
+        if (m && m.t === "hello" && privKey && typeof m.nonce === "string" && m.nonce.length < 64) {
+          c.send({ t: "auth", sig: await ZZAuth.sign(privKey, "zz-live:" + m.nonce) }); return;
+        }
         if (!m || m.t !== "chat") return;
         if (Date.now() - last < 800) return; last = Date.now();
         var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
@@ -94,7 +101,19 @@
   }
   document.getElementById("go").onclick = sendHost;
   document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
-  initPeer();
+  var startBtn = document.getElementById("start");
+  if (!ZZ_KEYS) { document.getElementById("nokeys").style.display = "block"; initPeer(); }
+  else {
+    startBtn.disabled = true; setStatus("Entre ton code pour commencer.");
+    document.getElementById("lock").style.display = "block";
+    var tryUnlock = async function () {
+      var k = await ZZAuth.unlock(ZZ_KEYS, document.getElementById("pass").value);
+      if (!k) { document.getElementById("lockmsg").textContent = "Mauvais code."; return; }
+      privKey = k; document.getElementById("lock").style.display = "none"; startBtn.disabled = false; initPeer();
+    };
+    document.getElementById("unlock").onclick = tryUnlock;
+    document.getElementById("pass").onkeydown = function (e) { if (e.key === "Enter") tryUnlock(); };
+  }
 </script>
 </body>
 </html>
