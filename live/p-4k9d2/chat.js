@@ -16,6 +16,7 @@
   var box = document.createElement("div"); box.id = "zchat";
   box.innerHTML = '<div id="ztools"><a id="zclear">Tout effacer</a><a id="zunblock">Debloquer tous</a></div><div id="zlog"></div><form id="zform" autocomplete="off"><input id="zname" maxlength="' + MAXNAME + '" placeholder="Pseudo"><input id="ztext" maxlength="' + MAXLEN + '" placeholder="Message"><button id="zgo" type="submit">OK</button></form>';
   (document.querySelector(".wrap") || document.body).appendChild(box);
+  if (!window.ZZ_CHAT_HOST && q.get("chat") !== "1") box.style.display = "none"; /* chat texte desactive cote spectateurs (remplace par des GIFs); ?chat=1 pour le reactiver */
   var log = document.getElementById("zlog"), nm = document.getElementById("zname"), tx = document.getElementById("ztext"), go = document.getElementById("zgo");
   try { nm.value = localStorage.getItem("zzName") || ""; } catch (e) {}
   function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, n); }
