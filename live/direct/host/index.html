@@ -20,6 +20,7 @@
   </div>
   <div class="bar" id="audioinfo"></div>
   <div class="bar"><select id="adev" style="font:inherit;padding:8px;max-width:260px;display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio (Stereo Mix / cable virtuel / micro)</button></div>
+  <div id="journal" style="margin-top:10px;font:12px monospace;color:#666;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
   <div class="chat">
     <div class="log" id="log"></div>
     <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
@@ -42,6 +43,7 @@
     if (rtc) return;
     rtc = ZZRTC.host({
       onState: srvState,
+      onLog: function (t) { var j = document.getElementById("journal"), d = new Date(); j.textContent += d.toTimeString().slice(0, 8) + " " + t + "\n"; j.scrollTop = j.scrollHeight; },
       onViewers: function (n) { info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
       onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
       sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
