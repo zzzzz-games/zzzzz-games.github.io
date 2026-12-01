@@ -2,7 +2,7 @@
 var ZZRTC = (function () {
   var SUPA_URL = "https://yascqopdkfglhslbnbmw.supabase.co";
   var SUPA_KEY = "sb_publishable_m2IiCyaE3hcW77y4ZNZOew_OwkZESAI";
-  var ROOM = "zz-live-7k3q9x2m";
+  var ROOM = "zz-live-7k3q9x2m" + (new URLSearchParams(location.search).get("room") ? "-" + new URLSearchParams(location.search).get("room").replace(/[^a-z0-9]/gi, "").slice(0, 12) : "");
   function channel(onSig, onStatus) {
     var api = { status: "", send: function (p) { try { return api.ch.send({ type: "broadcast", event: "sig", payload: p }); } catch (e) {} } };
     var sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { realtime: { worker: true } });
@@ -16,12 +16,22 @@ var ZZRTC = (function () {
     try { var w = new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)}," + ms + ")"], { type: "text/javascript" }))); w.onmessage = fn; }
     catch (e) { setInterval(fn, ms); }
   }
+  function gathered(pc, ms) {
+    return new Promise(function (res) {
+      if (pc.iceGatheringState === "complete") return res();
+      var t = setTimeout(done, ms);
+      function done() { pc.removeEventListener("icegatheringstatechange", ch); clearTimeout(t); res(); }
+      function ch() { if (pc.iceGatheringState === "complete") done(); }
+      pc.addEventListener("icegatheringstatechange", ch);
+    });
+  }
   function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 
   function host(o) {
     var views = {}, stream = null, sg;
     function count() { return Object.keys(views).filter(function (k) { return views[k].open; }).length; }
     function bc(m) { Object.keys(views).forEach(function (k) { var d = views[k].dc; if (d && d.readyState === "open") d.send(JSON.stringify(m)); }); }
+    function log(t) { if (o.onLog) o.onLog(t); }
     function pushCount() { var n = count(); o.onViewers(n); bc({ t: "count", n: n }); }
     function drop(id, v) {
       if (views[id] !== v) return;
@@ -46,14 +56,18 @@ var ZZRTC = (function () {
       });
     }
     function make(id) {
-      if (views[id]) { if (Date.now() - views[id].t < 12000) return; drop(id, views[id]); }
-      var pc = new RTCPeerConnection(ICE), v = { pc: pc, open: false, pend: [], t: Date.now(), last: 0 };
+      if (views[id]) { if (!views[id].open && Date.now() - views[id].t < 12000) return; drop(id, views[id]); }
+      var pc = new RTCPeerConnection(ICE), v = { pc: pc, open: false, pend: [], t: Date.now(), last: 0, cands: [], offer: null, answered: false };
       views[id] = v;
-      pc.onicecandidate = function (e) { if (e.candidate) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
+      
       pc.onnegotiationneeded = async function () {
-        try { await pc.setLocalDescription(await pc.createOffer()); sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
+        try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 4000); v.answered = false; v.offer = pc.localDescription; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
       };
-      pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") drop(id, v); };
+      pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") { log("spectateur " + id.slice(0, 4) + " : connexion perdue"); drop(id, v); } };
+      pc.oniceconnectionstatechange = function () {
+        log("spectateur " + id.slice(0, 4) + " : " + pc.iceConnectionState);
+        if (pc.iceConnectionState === "disconnected") setTimeout(function () { if (views[id] === v && pc.iceConnectionState === "disconnected") { try { pc.restartIce(); } catch (e) {} } }, 3000);
+      };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
       v.dc.onopen = function () { v.open = true; pushCount(); };
@@ -74,6 +88,7 @@ var ZZRTC = (function () {
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
+        if (v.answered) return; v.answered = true;
         v.pc.setRemoteDescription(m.sdp).then(function () { applyParams(v.pc); v.pend.splice(0).forEach(function (c) { v.pc.addIceCandidate(c).catch(function () {}); }); }).catch(function () {});
       } else if (m.t === "ice") {
         if (v.pc.remoteDescription) v.pc.addIceCandidate(m.c).catch(function () {}); else v.pend.push(m.c);
@@ -91,11 +106,19 @@ var ZZRTC = (function () {
       if (sg.status === "SUBSCRIBED") { lastOk = Date.now(); return; }
       if (Date.now() - lastOk > 25000) { try { sg.sb.removeAllChannels(); } catch (e) {} lastOk = Date.now(); start(); }
     }, 5000);
+    tick(function () { Object.keys(views).forEach(function (k) { var v = views[k]; if (!v.open && Date.now() - v.t > 45000) drop(k, v); }); }, 5000);
+    tick(function () {
+      Object.keys(views).forEach(function (k) {
+        var v = views[k]; if (v.open || sg.status !== "SUBSCRIBED") return;
+        if (!v.answered && v.offer) sg.send({ t: "offer", to: k, from: "host", sdp: v.offer });
+      });
+    }, 4000);
     var n15 = 0; tick(function () { if (sg.status === "SUBSCRIBED" && ++n15 % 3 === 0) sg.send({ t: "hostup" }); }, 5000);
     return {
       broadcast: bc, count: count,
       setStream: function (s) {
         stream = s;
+        if (s) s.getTracks().forEach(function (t) { t.onended = function () { log("piste " + t.kind + " arretee"); }; t.onmute = function () { log("piste " + t.kind + " muette (rien ne joue ?)"); }; t.onunmute = function () { log("piste " + t.kind + " reprise"); }; });
         Object.keys(views).forEach(function (k) {
           var v = views[k];
           if (s) addTracks(v); else v.pc.getSenders().forEach(function (snd) { try { v.pc.removeTrack(snd); } catch (e) {} });
@@ -105,12 +128,12 @@ var ZZRTC = (function () {
   }
 
   function viewer(o) {
-    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0;
-    function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; }
+    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null;
+    function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
     function join() { since = Date.now(); sg.send({ t: "join", from: id }); }
     function mk() {
       pc = new RTCPeerConnection(ICE);
-      pc.onicecandidate = function (e) { if (e.candidate) sg.send({ t: "ice", to: "host", from: id, c: e.candidate }); };
+      
       pc.ontrack = function (e) { o.onStream(e.streams[0]); e.streams[0].onremovetrack = function () { if (!e.streams[0].getTracks().length) o.onStreamEnd(); }; };
       pc.ondatachannel = function (e) {
         dc = e.channel;
@@ -119,18 +142,23 @@ var ZZRTC = (function () {
         dc.onclose = function () { open = false; o.onClosed(); reset(); };
       };
       pc.onconnectionstatechange = function () { if (pc && pc.connectionState === "failed") { o.onClosed(); reset(); } };
+      pc.oniceconnectionstatechange = function () { if (pc && pc.iceConnectionState === "disconnected" && o.onWeak) o.onWeak(); else if (pc && pc.iceConnectionState === "connected" && o.onGood) o.onGood(); };
     }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sg && sg.status === "SUBSCRIBED" && (!pc || !open || pc.connectionState !== "connected")) { reset(); o.onClosed(); join(); } });
     function onSig(m) {
       if (!m) return;
-      if (m.t === "hostup") { reset(); o.onClosed(); join(); return; }
+      if (m.t === "hostup") { if (!pc || (!open && Date.now() - since > 10000) || pc.connectionState === "failed" || pc.connectionState === "closed") { reset(); o.onClosed(); join(); } return; }
       if (m.to !== id) return;
       if (m.t === "offer") {
+        var key = JSON.stringify(m.sdp);
+        if (pc && key === lastOffer) { if (answer) sg.send({ t: "answer", to: "host", from: id, sdp: answer }); return; }
+        lastOffer = key;
         if (!pc) mk();
         var p = pc;
         p.setRemoteDescription(m.sdp).then(function () {
           pend.splice(0).forEach(function (c) { p.addIceCandidate(c).catch(function () {}); });
           return p.createAnswer();
-        }).then(function (a) { return p.setLocalDescription(a); }).then(function () { sg.send({ t: "answer", to: "host", from: id, sdp: p.localDescription }); }).catch(function () {});
+        }).then(function (a) { return p.setLocalDescription(a); }).then(function () { return gathered(p, 4000); }).then(function () { answer = p.localDescription; sg.send({ t: "answer", to: "host", from: id, sdp: answer }); }).catch(function () {});
       } else if (m.t === "ice" && pc) {
         if (pc.remoteDescription) pc.addIceCandidate(m.c).catch(function () {}); else pend.push(m.c);
       }
@@ -138,8 +166,9 @@ var ZZRTC = (function () {
     sg = channel(onSig, function (s) { if (s === "SUBSCRIBED") { o.onServer(true); join(); } else o.onServer(false); });
     tick(function () {
       if (sg.status !== "SUBSCRIBED") return;
-      if (!open && (Date.now() - since > 15000)) { reset(); join(); }
-    }, 3000);
+      if (pc && !open && answer) sg.send({ t: "answer", to: "host", from: id, sdp: answer });
+      if (!open && (Date.now() - since > 35000)) { reset(); join(); }
+    }, 4000);
     return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
   }
   return { host: host, viewer: viewer };
