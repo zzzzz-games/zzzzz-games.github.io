@@ -1,24 +1,22 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
-<title>Choisir mon code</title>
-<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:30px auto;padding:0 16px}input,textarea,button{font:inherit;width:100%;padding:12px;margin:8px 0;border:2px solid #111;border-radius:10px}button{background:#111;color:#fff;font-weight:600;cursor:pointer}textarea{height:180px;font-size:12px}</style></head>
+<title>Cle du diffuseur</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:30px auto;padding:0 16px;color:#111}textarea,button{font:inherit;width:100%;padding:12px;margin:8px 0;border:2px solid #111;border-radius:0;box-sizing:border-box}button{background:#111;color:#fff;font-weight:700;cursor:pointer}textarea{height:130px;font-size:12px}</style></head>
 <body>
-<h2>Choisis ton code de diffuseur</h2>
-<p>Ce code ne quitte jamais cet ecran. Il sert a prouver que c'est toi qui diffuses. Choisis-en un long (10 caracteres ou plus) et note-le.</p>
-<input id="p1" type="password" placeholder="Ton code" autocomplete="new-password">
-<input id="p2" type="password" placeholder="Ton code encore une fois" autocomplete="new-password">
-<button id="go">Creer</button>
+<h2>Cle du diffuseur (ce PC)</h2>
+<p>Cree une cle qui reste sur CE PC, dans CE navigateur. Elle ne sort jamais et personne ne peut la lire, pas meme toi. Elle prouve que c'est toi qui diffuses et qui moderes le chat. Seule la partie publique (inutile pour usurper) est a m'envoyer.</p>
+<p>A faire une seule fois, avec le navigateur que tu utilises pour diffuser. Si tu changes de PC ou vides les donnees du site, refais-le.</p>
+<button id="go">Creer la cle de ce PC</button>
 <p id="msg"></p>
 <textarea id="out" readonly style="display:none"></textarea>
 <script src="../auth.js"></script>
 <script>
-document.getElementById("go").onclick = async function () {
-  var a = p1.value, b = p2.value, m = document.getElementById("msg");
-  if (a.length < 10) { m.textContent = "Trop court (10 caracteres minimum)."; return; }
-  if (a !== b) { m.textContent = "Les deux codes sont differents."; return; }
-  m.textContent = "Un instant...";
-  var k = await ZZAuth.generate(a);
-  var o = document.getElementById("out"); o.value = JSON.stringify(k); o.style.display = "block"; o.select();
-  m.textContent = "Copie tout le texte ci-dessous et envoie-le moi dans le chat. Il ne contient pas ton code.";
+var go = document.getElementById("go"), m = document.getElementById("msg"), o = document.getElementById("out");
+function show(pub, t) { o.value = JSON.stringify(pub); o.style.display = "block"; o.select(); m.textContent = t; }
+ZZAuth.localLoad().then(function (k) { if (k && k.pub) { show(k.pub, "Une cle existe deja sur ce PC. Voici sa partie publique (a m'envoyer si besoin). Recreer une cle remplace l'ancienne."); go.textContent = "Remplacer par une nouvelle cle"; } });
+go.onclick = async function () {
+  if (o.style.display === "block" && !confirm("Remplacer la cle ? Il faudra m'envoyer la nouvelle partie publique.")) return;
+  try { m.textContent = "Un instant..."; var pub = await ZZAuth.localCreate(); show(pub, "Cle creee. Copie tout le texte ci-dessous et envoie-le moi dans le chat (c'est la partie publique, sans danger)."); }
+  catch (e) { m.textContent = "Impossible de creer la cle dans ce navigateur (navigation privee ?). Essaie un onglet normal de Chrome ou Edge."; }
 };
 </script></body></html>
