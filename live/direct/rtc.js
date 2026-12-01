@@ -40,6 +40,16 @@ var ZZRTC = (function () {
       try { v.dc && v.dc.close(); } catch (e) {} try { v.pc.close(); } catch (e) {}
       delete views[id]; pushCount();
     }
+    /* Quota TURN gratuit limite: si la connexion d'un spectateur passe par le relais TURN, on reduit le debit video pour economiser le quota */
+    function checkRelay(v, id) {
+      if (!v.pc || views[id] !== v) return;
+      v.pc.getStats().then(function (st) {
+        var m = {}, sel = null; st.forEach(function (s) { m[s.id] = s; if (s.type === "transport" && s.selectedCandidatePairId) sel = s.selectedCandidatePairId; });
+        var pr = sel && m[sel]; if (!pr) return; var l = m[pr.localCandidateId], rm = m[pr.remoteCandidateId];
+        var relay = !!((l && l.candidateType === "relay") || (rm && rm.candidateType === "relay"));
+        if (relay !== !!v.pc.__relay) { v.pc.__relay = relay; log("spectateur " + id.slice(0, 4) + " : " + (relay ? "relais TURN, debit reduit" : "connexion directe")); applyParams(v.pc); }
+      }).catch(function () {});
+    }
     function addTracks(v) {
       if (!stream) return;
       stream.getTracks().forEach(function (t) { if (!v.pc.getSenders().some(function (s) { return s.track === t; })) v.pc.addTrack(t, stream); });
@@ -55,8 +65,8 @@ var ZZRTC = (function () {
           var p = snd.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
           if (snd.track.kind === "video") {
             var w = (snd.track.getSettings && snd.track.getSettings().width) || 1280;
-            p.encodings[0].maxBitrate = 1300000; p.encodings[0].maxFramerate = 15; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1024); try { snd.track.contentHint = "detail"; } catch (e) {}
-          } else { p.encodings[0].maxBitrate = 128000; }
+            if (pc.__relay) { p.encodings[0].maxBitrate = 450000; p.encodings[0].maxFramerate = 10; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 640); } else { p.encodings[0].maxBitrate = 1300000; p.encodings[0].maxFramerate = 15; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1024); } try { snd.track.contentHint = "detail"; } catch (e) {}
+          } else { p.encodings[0].maxBitrate = pc.__relay ? 96000 : 128000; }
           snd.setParameters(p).catch(function () {});
         } catch (e) {}
       });
@@ -77,7 +87,7 @@ var ZZRTC = (function () {
       pc.onicecandidate = function (e) { if (e.candidate && v.sent) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
-      v.dc.onopen = function () { v.open = true; pushCount(); try { if (vidOff) v.dc.send(JSON.stringify({ t: "mode", m: "audio" })); } catch (e) {} try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
+      v.dc.onopen = function () { v.open = true; pushCount(); setTimeout(function () { checkRelay(v, id); }, 3000); var rci = setInterval(function () { if (views[id] !== v || !v.open) clearInterval(rci); else checkRelay(v, id); }, 15000); try { if (vidOff) v.dc.send(JSON.stringify({ t: "mode", m: "audio" })); } catch (e) {} try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
       v.dc.onclose = function () { v.open = false; drop(id, v); };
       v.dc.onmessage = async function (ev) {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
