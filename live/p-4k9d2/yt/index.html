@@ -77,8 +77,15 @@
   /* LIVE YOUTUBE integre. Par defaut: le live en cours de la chaine. Pour une video precise: ajoute ?v=ID_VIDEO au lien. */
   (function () {
     var CHANNEL_ID = "UCRQfqWcd8-hFg9FmtoHtftw", q = new URLSearchParams(location.search), vid = (q.get("v") || "").replace(/[^A-Za-z0-9_-]/g, "");
-    document.getElementById("yt").src = vid ? "https://www.youtube.com/embed/" + vid + "?autoplay=1&rel=0&modestbranding=1&playsinline=1" : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL_ID + "&autoplay=1&rel=0&modestbranding=1&playsinline=1";
-    document.getElementById("yt").onload = function () { setTimeout(function () { var s = document.getElementById("spin"); if (s) s.style.display = "none"; }, 600); };
+    var ytw = document.getElementById("yt"), SRC = (vid ? "https://www.youtube.com/embed/" + vid + "?autoplay=1&rel=0&modestbranding=1&playsinline=1" : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL_ID + "&autoplay=1&rel=0&modestbranding=1&playsinline=1") + "&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+    ytw.src = SRC;
+    /* pas de live (erreur du lecteur YouTube) => ecran ZZZ; on retente toutes les 40 s; des que ca joue, ZZZ disparait */
+    window.addEventListener("message", function (e) { if (e.source !== ytw.contentWindow || !window.ZZ_nolive) return; var d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch (x) { return; } if (!d) return;
+      if (d.event === "onError") ZZ_nolive(true);
+      else if ((d.event === "onStateChange" && (d.info === 1 || d.info === 3)) || (d.event === "infoDelivery" && d.info && (d.info.playerState === 1 || d.info.playerState === 3))) ZZ_nolive(false); });
+    function listen() { var n = 0, t = setInterval(function () { try { ytw.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); ytw.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onError"] }), "*"); ytw.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "*"); } catch (x) {} if (++n > 8) clearInterval(t); }, 700); }
+    setInterval(function () { if (document.documentElement.classList.contains("nolive") && document.visibilityState === "visible") ytw.src = SRC; }, 40000);
+    document.getElementById("yt").onload = function () { listen(); setTimeout(function () { var s = document.getElementById("spin"); if (s) s.style.display = "none"; }, 600); };
     document.getElementById("live").style.display = "flex";
     try { var d = localStorage.getItem("zzAvatar"); if (d && /^data:image\/jpeg;base64,/.test(d)) document.getElementById("avatar").style.backgroundImage = 'url("' + d + '")'; } catch (e) {}
   })();
@@ -86,6 +93,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../direct/auth.js"></script>
 <script src="../../direct/keys.js"></script>
+<script src="../../direct/zzz.js"></script>
 <script src="../chat.js"></script>
 <script src="../allo.js"></script>
 <script src="../gkey.js"></script>
