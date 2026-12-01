@@ -25,8 +25,11 @@ var ZZAuth = (function () {
     sign: async function (privKey, text) { return b64(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privKey, enc.encode(text))); },
     verify: async function (keys, text, sigB64) {
       try {
-        var pk = await crypto.subtle.importKey("jwk", keys.pub, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-        return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pk, unb64(sigB64), enc.encode(text));
+        var pubs = (keys && keys.pubs) || (keys && keys.pub ? [keys.pub] : []);
+        for (var i = 0; i < pubs.length; i++) {
+          try { var pk = await crypto.subtle.importKey("jwk", pubs[i], { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]); if (await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pk, unb64(sigB64), enc.encode(text))) return true; } catch (e) {}
+        }
+        return false;
       } catch (e) { return false; }
     }
   };
