@@ -1,0 +1,63 @@
+/* Enregistrement local du live (page diffuseur). Bouton REC: enregistre le flux ecran+son sur le PC du diffuseur, rien n'est envoye a un tiers. Sauvegarde par morceaux sur disque via File System Access API quand dispo (Chrome/Edge), sinon telechargement a la fin. Format: mp4 si le navigateur sait, sinon webm (YouTube accepte les deux). */
+(function () {
+  if (!window.ZZ_CHAT_HOST) return;
+  var btn = null, ind = null, rec = null, writable = null, chunks = [], t0 = 0, timer = 0, mime = "";
+  function pickMime() {
+    var c = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', "video/mp4", 'video/webm;codecs=vp9,opus', "video/webm"];
+    for (var i = 0; i < c.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i]; } catch (e) {} }
+    return "";
+  }
+  function fmt(ms) { var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return (m < 10 ? "0" : "") + m + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60); }
+  function build() {
+    if (btn) return;
+    var bar = document.querySelector(".bar"); if (!bar) return;
+    btn = document.createElement("button"); btn.id = "rec"; btn.className = "sec"; btn.textContent = "REC"; btn.style.display = "none";
+    ind = document.createElement("span"); ind.style.cssText = "display:none;align-items:center;gap:7px;color:#c00;font-weight:700";
+    ind.innerHTML = '<span style="width:12px;height:12px;background:#c00;display:inline-block"></span><span id="rect">0:00</span>';
+    bar.insertBefore(btn, bar.children[1] ? bar.children[1] : null);
+    bar.insertBefore(ind, btn.nextSibling);
+    btn.onclick = toggle;
+    setInterval(function () {
+      var v = document.getElementById("v"), on = !!(v && v.srcObject);
+      btn.style.display = on ? "inline-block" : "none";
+      if (!on && rec) stop();
+    }, 1000);
+  }
+  async function start() {
+    var v = document.getElementById("v"); if (!v || !v.srcObject || rec) return;
+    mime = pickMime(); if (!mime) { btn.textContent = "REC impossible"; return; }
+    var ext = mime.indexOf("mp4") >= 0 ? "mp4" : "webm";
+    writable = null; chunks = [];
+    if (window.showSaveFilePicker) {
+      try {
+        var d = new Date(), pad = function (x) { return (x < 10 ? "0" : "") + x; };
+        var h = await showSaveFilePicker({ suggestedName: "zzzzz-live-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + "." + ext, types: [{ description: "Video", accept: { [mime.split(";")[0]]: ["." + ext] } }] });
+        writable = await h.createWritable();
+      } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try { rec = new MediaRecorder(v.srcObject, { mimeType: mime, videoBitsPerSecond: 6000000, audioBitsPerSecond: 192000 }); }
+    catch (e) { try { rec = new MediaRecorder(v.srcObject); } catch (e2) { btn.textContent = "REC impossible"; rec = null; return; } }
+    rec.ondataavailable = async function (e) {
+      if (!e.data || !e.data.size) return;
+      if (writable) { try { await writable.write(e.data); } catch (x) { chunks.push(e.data); } }
+      else chunks.push(e.data);
+    };
+    rec.onstop = async function () {
+      var r = rec; rec = null; clearInterval(timer); ind.style.display = "none"; btn.textContent = "REC";
+      if (writable) { try { await writable.close(); } catch (x) {} writable = null; }
+      if (chunks.length) {
+        var b = new Blob(chunks, { type: mime.split(";")[0] }); chunks = [];
+        var a = document.createElement("a"); a.href = URL.createObjectURL(b);
+        a.download = "zzzzz-live-" + Date.now() + "." + (mime.indexOf("mp4") >= 0 ? "mp4" : "webm"); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000);
+      }
+      window.__recDone = true;
+    };
+    rec.start(5000);
+    t0 = Date.now(); ind.style.display = "inline-flex"; btn.textContent = "Stop REC";
+    timer = setInterval(function () { var el = document.getElementById("rect"); if (el) el.textContent = fmt(Date.now() - t0); }, 500);
+  }
+  function stop() { if (rec && rec.state !== "inactive") rec.stop(); }
+  function toggle() { if (rec) stop(); else start(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+})();
