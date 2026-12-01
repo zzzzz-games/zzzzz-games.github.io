@@ -36,6 +36,10 @@
   #live i { width: 14px; height: 14px; border-radius: 50% !important; background: #ff1a1a; animation: blink 1s linear infinite; }
   @keyframes blink { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
   @media (max-width: 700px) { #who { height: 60px; } .video { margin-top: 70px !important; } #avatar { width: 44px; height: 44px; } #live { font-size: 15px; padding: 0; } .video { width: 96vw !important; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status { font-size: 0 !important; color: transparent !important; background: transparent !important; position: absolute !important; inset: 0 !important; transform: none !important; }
+  #status::after, #spin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50% !important; animation: spin .9s linear infinite; box-sizing: border-box; }
+  #spin { position: absolute; inset: 0; z-index: 2; background: #000; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .band { animation: none; } }
   
 </style>
@@ -51,7 +55,7 @@
 <div id="bands"></div>
 <div id="who"><div id="avatar"></div><div id="live"><i></i>LIVE</div></div>
 <div class="wrap">
-  <div class="video"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#000"></iframe></div>
+  <div class="video"><div id="spin"></div><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#000"></iframe></div>
 </div>
 <script>
   /* BANDES ANIMEES. Reglages dans le lien: ?n=nombre (defaut 7, 4 sur telephone) &s=vitesse (1 = normal, 2 = 2x plus vite) &o=opacite 0-100 (defaut 85) &r=angle en degres (defaut -12) &k=couleurs sans # separees par des virgules, ex k=ff2d55,ffcc00,00c2ff. &x=1 pour desactiver les bandes */
@@ -71,6 +75,7 @@
   (function () {
     var CHANNEL_ID = "UCRQfqWcd8-hFg9FmtoHtftw", q = new URLSearchParams(location.search), vid = (q.get("v") || "").replace(/[^A-Za-z0-9_-]/g, "");
     document.getElementById("yt").src = vid ? "https://www.youtube.com/embed/" + vid + "?autoplay=1&rel=0&modestbranding=1&playsinline=1" : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL_ID + "&autoplay=1&rel=0&modestbranding=1&playsinline=1";
+    document.getElementById("yt").onload = function () { setTimeout(function () { var s = document.getElementById("spin"); if (s) s.style.display = "none"; }, 600); };
     document.getElementById("live").style.display = "flex";
     try { var d = localStorage.getItem("zzAvatar"); if (d && /^data:image\/jpeg;base64,/.test(d)) document.getElementById("avatar").style.backgroundImage = 'url("' + d + '")'; } catch (e) {}
   })();
