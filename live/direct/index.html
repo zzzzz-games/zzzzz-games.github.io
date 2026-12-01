@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZZzzz LIVE</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="banner" id="banner">ZZzzz LIVE<small>Bienvenue, installe-toi</small></div>
+<div class="wrap">
+  <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Connexion...</div></div>
+  <div class="bar"><button id="snd" class="sec" style="display:none">Activer le son</button><span id="info"></span></div>
+  <div class="chat">
+    <div class="log" id="log"></div>
+    <div class="send"><input id="name" maxlength="20" placeholder="Ton nom"><input id="text" maxlength="300" placeholder="Ecris un message"><button id="go">Envoyer</button></div>
+  </div>
+  <div class="links" id="links"></div>
+</div>
+<footer>© ZZzzz</footer>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="common.js"></script>
+<script>
+  var LINKS = [{t: "Jeux", u: "https://zzzzz-games.github.io/"}];
+  document.getElementById("links").innerHTML = LINKS.map(function (l) { return '<a href="' + l.u + '">' + l.t + '</a>'; }).join("");
+  var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log"),
+      snd = document.getElementById("snd"), info = document.getElementById("info");
+  var nameEl = document.getElementById("name"), textEl = document.getElementById("text");
+  nameEl.value = localStorage.getItem("zz_name") || "";
+  var peer, conn, retry, lastLive = false;
+  function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
+  function connect() {
+    clearTimeout(retry);
+    if (conn) { try { conn.close(); } catch (e) {} }
+    conn = peer.connect(HOST_ID, { reliable: true });
+    conn.on("open", function () { setStatus("Le live n'a pas encore commence. Reste sur la page."); addLine(log, "", "Connecte au chat", true); });
+    conn.on("data", function (m) {
+      if (!m) return;
+      if (m.t === "chat") addLine(log, String(m.n || "").slice(0, 20) + ": ", String(m.x || "").slice(0, 300));
+      else if (m.t === "count") info.textContent = m.n + (m.n > 1 ? " spectateurs" : " spectateur");
+    });
+    conn.on("close", function () { setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); retry = setTimeout(connect, 5000); });
+    conn.on("error", function () { retry = setTimeout(connect, 5000); });
+    // si le diffuseur n'est pas la, on reessaie
+    retry = setTimeout(function () { if (!conn.open) { setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); connect(); } }, 6000);
+  }
+  function start() {
+    peer = new Peer({ config: ICE });
+    peer.on("open", connect);
+    peer.on("error", function (e) { if (e.type === "peer-unavailable") return; setStatus("Erreur de connexion (" + e.type + "). Recharge la page."); });
+    peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on("call", function (call) {
+      call.answer();
+      call.on("stream", function (s) {
+        v.srcObject = s; setStatus("");
+        v.play().catch(function () {});
+        snd.style.display = "inline-block";
+      });
+      call.on("close", function () { v.srcObject = null; setStatus("Le live est termine."); snd.style.display = "none"; });
+    });
+  }
+  snd.onclick = function () { v.muted = !v.muted; snd.textContent = v.muted ? "Activer le son" : "Couper le son"; v.play(); };
+  var lastSent = 0;
+  function send() {
+    var x = textEl.value.trim(), n = (nameEl.value.trim() || "Anonyme").slice(0, 20);
+    if (!x || !conn || !conn.open) return;
+    if (Date.now() - lastSent < 1000) return;
+    lastSent = Date.now();
+    localStorage.setItem("zz_name", nameEl.value.trim());
+    conn.send({ t: "chat", n: n, x: x.slice(0, 300) });
+    textEl.value = "";
+  }
+  document.getElementById("go").onclick = send;
+  textEl.onkeydown = function (e) { if (e.key === "Enter") send(); };
+  start();
+</script>
+</body>
+</html>
