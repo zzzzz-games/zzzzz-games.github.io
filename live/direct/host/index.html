@@ -19,6 +19,7 @@
     <span id="info">0 spectateur</span>
   </div>
   <div class="bar"><img id="avprev" alt="" style="width:56px;height:56px;border-radius:50%;background:#bdbdbd;object-fit:cover;display:block"><button id="avbtn" class="sec">Choisir mon avatar</button><input type="file" id="avfile" accept="image/*" style="display:none"><span id="avmsg" style="font-size:13px;color:#666"></span></div>
+  <div class="bar"><button id="bgbtn" class="sec">Image de fond</button><button id="banbtn" class="sec">Image de banniere</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg" style="font-size:13px;color:#666"></span></div>
   <div class="bar" id="audioinfo"></div>
   <div class="bar"><select id="adev" style="font:inherit;padding:8px;max-width:260px;display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio (Stereo Mix / cable virtuel / micro)</button></div>
   <div id="journal" style="margin-top:10px;font:12px monospace;color:#666;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
@@ -31,7 +32,7 @@
 <script src="../auth.js?v=3"></script>
 <script src="../keys.js?v=3"></script>
 <script src="../common.js?v=3"></script>
-<script src="../rtc.js?v=4"></script>
+<script src="../rtc.js?v=5"></script>
 <script>
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
@@ -45,6 +46,32 @@
     var img = document.getElementById("avprev"), msg = document.getElementById("avmsg"), f = document.getElementById("avfile");
     try { var c = localStorage.getItem("zzAvatar"); if (c) img.src = c; } catch (e) {}
     document.getElementById("avbtn").onclick = function () { f.click(); };
+  (function () {
+    var f = document.getElementById("bgfile"), msg = document.getElementById("bgmsg"), kind = "bg";
+    function pick(k) { kind = k; f.value = ""; f.click(); }
+    document.getElementById("bgbtn").onclick = function () { pick("bg"); };
+    document.getElementById("banbtn").onclick = function () { pick("ban"); };
+    document.getElementById("bgdef").onclick = function () {
+      try { localStorage.removeItem("zzBg"); localStorage.removeItem("zzBan"); } catch (e) {}
+      if (rtc) { rtc.broadcast({ t: "bg", d: "" }); rtc.broadcast({ t: "ban", d: "" }); }
+      msg.textContent = "Fond et banniere par defaut restaures.";
+    };
+    f.onchange = function () {
+      var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var max = kind === "ban" ? 1600 : 1920, s = Math.min(1, max / im.width);
+        var cv = document.createElement("canvas"); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        var q = 0.8, d = cv.toDataURL("image/jpeg", q); while (d.length > 400000 && q > 0.3) { q -= 0.1; d = cv.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(u);
+        try { localStorage.setItem(kind === "ban" ? "zzBan" : "zzBg", d); } catch (e) { msg.textContent = "Image trop lourde pour ce navigateur."; return; }
+        if (rtc) rtc.broadcast({ t: kind, d: d });
+        msg.textContent = (kind === "ban" ? "Banniere" : "Fond") + " applique chez les spectateurs (" + Math.round(d.length / 1024) + " Ko).";
+      };
+      im.onerror = function () { msg.textContent = "Image illisible, essaie un JPG ou PNG."; };
+      im.src = u;
+    };
+  })();
     f.onchange = function () {
       var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
@@ -66,6 +93,8 @@
       onViewers: function (n) { if (window.ZZAllo) ZZAllo.hostCount(n); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
       onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
       avatar: function () { try { return localStorage.getItem("zzAvatar") || ""; } catch (e) { return ""; } },
+      bg: function () { try { return localStorage.getItem("zzBg") || ""; } catch (e) { return ""; } },
+      ban: function () { try { return localStorage.getItem("zzBan") || ""; } catch (e) { return ""; } },
       sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
     });
     if (!stream) setStatus("Pret. Clique sur 'Partager mon ecran + le son'.");
