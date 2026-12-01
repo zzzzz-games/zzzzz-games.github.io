@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>ZZzzz LIVE - diffuseur</title>
+<link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<div class="banner" id="banner">ZZzzz LIVE : TON ECRAN DE DIFFUSION<small>Garde cette page ouverte pendant tout le live</small></div>
+<div class="wrap">
+  <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Pret.</div></div>
+  <div class="bar">
+    <button id="start">Partager mon ecran + le son</button>
+    <button id="stop" class="sec" style="display:none">Arreter le live</button>
+    <span id="info">0 spectateur</span>
+  </div>
+  <div class="bar" id="audioinfo"></div>
+  <div class="chat">
+    <div class="log" id="log"></div>
+    <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
+  </div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../common.js"></script>
+<script>
+  var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
+  var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
+  var test = new URLSearchParams(location.search).get("test") === "1";
+  var peer, conns = {}, calls = {}, stream = null, banned = {};
+  function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
+  function count() { return Object.keys(conns).length; }
+  function broadcast(m) { Object.keys(conns).forEach(function (k) { if (conns[k].open) conns[k].send(m); }); }
+  function pushCount() { var n = count(); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); broadcast({ t: "count", n: n }); }
+  function callViewer(c) {
+    if (!stream) return;
+    if (calls[c.peer]) { try { calls[c.peer].close(); } catch (e) {} }
+    calls[c.peer] = peer.call(c.peer, stream);
+  }
+  function initPeer() {
+    peer = new Peer(HOST_ID, { config: ICE });
+    peer.on("open", function () { setStatus("Pret. Clique sur 'Partager mon ecran + le son'."); });
+    peer.on("error", function (e) {
+      if (e.type === "unavailable-id") setStatus("Une autre page diffuseur est deja ouverte (ferme-la, attends 30 s, recharge).");
+      else setStatus("Erreur (" + e.type + ")");
+    });
+    peer.on("disconnected", function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on("connection", function (c) {
+      c.on("open", function () {
+        if (count() >= 40) { c.close(); return; }
+        conns[c.peer] = c; pushCount(); callViewer(c);
+      });
+      var last = 0;
+      c.on("data", function (m) {
+        if (!m || m.t !== "chat") return;
+        if (Date.now() - last < 800) return; last = Date.now();
+        var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
+        if (!x) return;
+        addLine(log, n + ": ", x); broadcast({ t: "chat", n: n, x: x });
+      });
+      c.on("close", function () { delete conns[c.peer]; if (calls[c.peer]) { try { calls[c.peer].close(); } catch (e) {} delete calls[c.peer]; } pushCount(); });
+    });
+  }
+  async function getStream() {
+    if (test) {
+      var cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; var g = cv.getContext("2d"), t0 = 0;
+      setInterval(function () { t0++; g.fillStyle = "#222"; g.fillRect(0, 0, 640, 360); g.fillStyle = "#0f0"; g.font = "40px monospace"; g.fillText("TEST " + t0, 40 + (t0 % 400), 180); }, 100);
+      var s = cv.captureStream(10), ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination();
+      o.connect(d); o.start(); s.addTrack(d.stream.getAudioTracks()[0]); return s;
+    }
+    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  }
+  document.getElementById("start").onclick = async function () {
+    try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
+    v.srcObject = stream; setStatus("");
+    var hasAudio = stream.getAudioTracks().length > 0;
+    ai.textContent = hasAudio ? "Son capture : OK" : "ATTENTION : aucun son capture. Relance et coche 'Partager l'audio du systeme' (choisis 'Ecran entier').";
+    ai.style.color = hasAudio ? "#0a0" : "#c00";
+    document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block";
+    stream.getVideoTracks()[0].onended = stopLive;
+    Object.keys(conns).forEach(function (k) { callViewer(conns[k]); });
+  };
+  function stopLive() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    Object.keys(calls).forEach(function (k) { try { calls[k].close(); } catch (e) {} }); calls = {}; stream = null; v.srcObject = null;
+    setStatus("Live arrete."); ai.textContent = "";
+    document.getElementById("start").style.display = "inline-block"; document.getElementById("stop").style.display = "none";
+  }
+  document.getElementById("stop").onclick = stopLive;
+  function sendHost() {
+    var tx = document.getElementById("text"), x = tx.value.trim(), n = (document.getElementById("name").value.trim() || "ZZzzz").slice(0, 20);
+    if (!x) return; addLine(log, n + ": ", x); broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
+  }
+  document.getElementById("go").onclick = sendHost;
+  document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
+  initPeer();
+</script>
+</body>
+</html>
