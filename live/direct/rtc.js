@@ -65,7 +65,7 @@ var ZZRTC = (function () {
           var p = snd.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
           if (snd.track.kind === "video") {
             var w = (snd.track.getSettings && snd.track.getSettings().width) || 1280;
-            if (pc.__relay) { p.encodings[0].maxBitrate = 450000; p.encodings[0].maxFramerate = 10; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 640); } else { p.encodings[0].maxBitrate = 1300000; p.encodings[0].maxFramerate = 15; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1024); } try { snd.track.contentHint = "detail"; } catch (e) {}
+            if (pc.__relay) { p.encodings[0].maxBitrate = 450000; p.encodings[0].maxFramerate = 10; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 640); } else { p.encodings[0].maxBitrate = 5500000; p.encodings[0].maxFramerate = 20; p.encodings[0].scaleResolutionDownBy = 1; try { p.degradationPreference = "maintain-resolution"; } catch (e) {} } try { snd.track.contentHint = "detail"; } catch (e) {}
           } else { p.encodings[0].maxBitrate = pc.__relay ? 96000 : 128000; }
           snd.setParameters(p).catch(function () {});
         } catch (e) {}
