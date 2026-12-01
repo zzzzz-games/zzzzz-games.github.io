@@ -87,12 +87,12 @@ var ZZRTC = (function () {
       pc.onicecandidate = function (e) { if (e.candidate && v.sent) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
-      v.dc.onopen = function () { v.open = true; pushCount(); setTimeout(function () { checkRelay(v, id); }, 3000); var rci = setInterval(function () { if (views[id] !== v || !v.open) clearInterval(rci); else checkRelay(v, id); }, 15000); try { if (vidOff) v.dc.send(JSON.stringify({ t: "mode", m: "audio" })); } catch (e) {} try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
+      v.dc.onopen = function () { v.open = true; pushCount(); setTimeout(function () { checkRelay(v, id); }, 3000); var rci = setInterval(function () { if (views[id] !== v || !v.open) clearInterval(rci); else checkRelay(v, id); }, 15000); try { if (vidOff) v.dc.send(JSON.stringify({ t: "mode", m: "audio" })); } catch (e) {} try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); var bg = o.bg && o.bg(); if (bg) v.dc.send(JSON.stringify({ t: "bg", d: bg })); var bn = o.ban && o.ban(); if (bn) v.dc.send(JSON.stringify({ t: "ban", d: bn })); } catch (e) {} };
       v.dc.onclose = function () { v.open = false; drop(id, v); };
       v.dc.onmessage = async function (ev) {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (!m) return;
-        if (m.t === "hello" && typeof m.nonce === "string" && m.nonce.length < 64 && o.sign) { v.dc.send(JSON.stringify({ t: "auth", sig: await o.sign("zz-live:" + m.nonce) })); return; }
+        if (m.t === "hello" && typeof m.nonce === "string" && m.nonce.length < 64 && o.sign) { v.dc.send(JSON.stringify({ t: "auth", sig: await o.sign("zz-live:" + m.nonce) })); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); var bg = o.bg && o.bg(); if (bg) v.dc.send(JSON.stringify({ t: "bg", d: bg })); var bn = o.ban && o.ban(); if (bn) v.dc.send(JSON.stringify({ t: "ban", d: bn })); } catch (e) {} return; }
         if (m.t !== "chat") return;
         if (Date.now() - v.last < 800) return; v.last = Date.now();
         var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
