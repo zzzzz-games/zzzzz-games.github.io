@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZZzzz LIVE</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #fff; color: #111; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  /* BANNIERE: change le texte ici */
+  .banner { background: #111; color: #fff; text-align: center; padding: 22px 16px; font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+  .banner small { display: block; font-size: 14px; font-weight: 400; color: #bbb; margin-top: 4px; letter-spacing: 0; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  .video { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border: 2px solid #111; border-radius: 14px; overflow: hidden; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .chat { margin-top: 16px; height: 480px; border: 2px solid #111; border-radius: 14px; overflow: hidden; background: #fafafa; }
+  .chat iframe { width: 100%; height: 100%; border: 0; }
+  .msg { padding: 24px; color: #555; text-align: center; font-size: 15px; }
+  /* MES LIENS: ajoute tes liens ici (boutique, don...) */
+  .links { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .links a { flex: 1 1 160px; text-align: center; text-decoration: none; color: #111; font-weight: 600; border: 2px solid #111; border-radius: 12px; padding: 12px; }
+  .links a:hover { background: #f1f1f1; }
+  footer { text-align: center; color: #888; font-size: 13px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<div class="banner" id="banner">ZZzzz LIVE<small>Bienvenue, installe-toi</small></div>
+<div class="wrap">
+  <div class="video"><iframe id="player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  <div class="chat" id="chat"></div>
+  <div class="links" id="links"></div>
+</div>
+<footer>© ZZzzz</footer>
+<script>
+  // Chaine YouTube
+  var CHANNEL_ID = "UCRQfqWcd8-hFg9FmtoHtftw";
+  // ID de la video du live en cours (la partie apres v= dans le lien du live). Vide = auto pour la video, chat a activer.
+  var VIDEO_ID = "";
+  // Liens perso: {t:"Boutique", u:"https://zzzzz-games.github.io/shop/"}
+  var LINKS = [
+    {t: "Jeux", u: "https://zzzzz-games.github.io/"}
+  ];
+
+  var q = new URLSearchParams(location.search);
+  var vid = q.get("v") || VIDEO_ID;
+  var host = location.hostname;
+  var player = document.getElementById("player");
+  player.src = vid
+    ? "https://www.youtube.com/embed/" + encodeURIComponent(vid) + "?autoplay=1&rel=0"
+    : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL_ID + "&autoplay=1&rel=0";
+  var chat = document.getElementById("chat");
+  if (vid) {
+    chat.innerHTML = '<iframe src="https://www.youtube.com/live_chat?v=' + encodeURIComponent(vid) + '&embed_domain=' + host + '"></iframe>';
+  } else {
+    chat.innerHTML = '<div class="msg">Le chat apparait quand le live commence.</div>';
+  }
+  document.getElementById("links").innerHTML = LINKS.map(function (l) {
+    return '<a href="' + l.u + '">' + l.t + '</a>';
+  }).join("");
+</script>
+</body>
+</html>
