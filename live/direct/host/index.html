@@ -24,55 +24,28 @@
     <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
   </div>
 </div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../auth.js"></script>
 <script src="../keys.js"></script>
 <script src="../common.js"></script>
+<script src="../rtc.js"></script>
 <script>
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
-  var peer, conns = {}, calls = {}, stream = null, privKey = null;
+  var rtc = null, stream = null, privKey = null;
+  var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; info.parentNode.appendChild(srv);
   function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
-  function count() { return Object.keys(conns).length; }
-  function broadcast(m) { Object.keys(conns).forEach(function (k) { if (conns[k].open) conns[k].send(m); }); }
-  function pushCount() { var n = count(); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); broadcast({ t: "count", n: n }); }
-  function callViewer(c) {
-    if (!stream) return;
-    if (calls[c.peer]) { try { calls[c.peer].close(); } catch (e) {} }
-    calls[c.peer] = peer.call(c.peer, stream);
-  }
-  var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; document.getElementById("info").parentNode.appendChild(srv);
   function srvState(ok, t) { srv.textContent = t; srv.style.color = ok ? "#0a0" : "#c00"; }
-  function initPeer() {
-    if (peer && !peer.destroyed) return;
-    srvState(false, "Serveur : connexion...");
-    peer = new Peer(HOST_ID, { config: ICE });
-    peer.on("open", function () { srvState(true, "Serveur : connecte"); if (!stream) setStatus("Pret. Clique sur 'Partager mon ecran + le son'."); });
-    peer.on("error", function (e) {
-      if (e.type === "unavailable-id") { srvState(false, "Serveur : ancien diffuseur encore enregistre, nouvel essai..."); setTimeout(initPeer, 6000); }
-      else if (e.type === "network" || e.type === "server-error" || e.type === "socket-error" || e.type === "socket-closed") { srvState(false, "Serveur : coupe, reconnexion..."); }
+  function initRtc() {
+    if (rtc) return;
+    rtc = ZZRTC.host({
+      onState: srvState,
+      onViewers: function (n) { info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
+      onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
+      sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
     });
-    peer.on("close", function () { conns = {}; calls = {}; pushCount(); srvState(false, "Serveur : reconnexion..."); setTimeout(initPeer, 2000); });
-    peer.on("disconnected", function () { srvState(false, "Serveur : reconnexion..."); try { peer.reconnect(); } catch (e) {} });
-    peer.on("connection", function (c) {
-      c.on("open", function () {
-        if (count() >= 40) { c.close(); return; }
-        conns[c.peer] = c; pushCount(); callViewer(c);
-      });
-      var last = 0;
-      c.on("data", async function (m) {
-        if (m && m.t === "hello" && privKey && typeof m.nonce === "string" && m.nonce.length < 64) {
-          c.send({ t: "auth", sig: await ZZAuth.sign(privKey, "zz-live:" + m.nonce) }); return;
-        }
-        if (!m || m.t !== "chat") return;
-        if (Date.now() - last < 800) return; last = Date.now();
-        var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
-        if (!x) return;
-        addLine(log, n + ": ", x); broadcast({ t: "chat", n: n, x: x });
-      });
-      c.on("close", function () { delete conns[c.peer]; if (calls[c.peer]) { try { calls[c.peer].close(); } catch (e) {} delete calls[c.peer]; } pushCount(); });
-    });
+    if (!stream) setStatus("Pret. Clique sur 'Partager mon ecran + le son'.");
   }
   async function getStream() {
     if (test) {
@@ -85,49 +58,38 @@
   }
   document.getElementById("start").onclick = async function () {
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
+    initRtc();
     v.srcObject = stream; setStatus("");
     var hasAudio = stream.getAudioTracks().length > 0;
     ai.textContent = hasAudio ? "Son capture : OK" : "ATTENTION : aucun son capture. Relance et coche 'Partager l'audio du systeme' (choisis 'Ecran entier').";
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block";
     stream.getVideoTracks()[0].onended = stopLive;
-    Object.keys(conns).forEach(function (k) { callViewer(conns[k]); });
+    rtc.setStream(stream);
   };
   function stopLive() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    Object.keys(calls).forEach(function (k) { try { calls[k].close(); } catch (e) {} }); calls = {}; stream = null; v.srcObject = null;
+    if (rtc) rtc.setStream(null);
+    stream = null; v.srcObject = null;
     setStatus("Live arrete."); ai.textContent = "";
     document.getElementById("start").style.display = "inline-block"; document.getElementById("stop").style.display = "none";
   }
   document.getElementById("stop").onclick = stopLive;
   function sendHost() {
     var tx = document.getElementById("text"), x = tx.value.trim(), n = (document.getElementById("name").value.trim() || "ZZzzz").slice(0, 20);
-    if (!x) return; addLine(log, n + ": ", x); broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
+    if (!x || !rtc) return; addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
   }
   document.getElementById("go").onclick = sendHost;
   document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
-  // Surveillance (Worker, non ralentie quand l'onglet est en arriere-plan): garde le diffuseur enregistre chez le serveur
-  try {
-    var wk = new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)},4000)"], { type: "text/javascript" })));
-    wk.onmessage = function () {
-      if (!peer) return;
-      if (peer.destroyed) { initPeer(); return; }
-      if (peer.disconnected) { srvState(false, "Serveur : reconnexion..."); try { peer.reconnect(); } catch (e) {} return; }
-      try {
-        if (peer.socket && peer.socket._wsOpen && peer.socket._wsOpen()) { peer.socket.send({ type: "HEARTBEAT" }); srvState(true, "Serveur : connecte"); }
-        else { srvState(false, "Serveur : reconnexion..."); peer.reconnect(); }
-      } catch (e) {}
-    };
-  } catch (e) {}
   var startBtn = document.getElementById("start");
-  if (!ZZ_KEYS) { document.getElementById("nokeys").style.display = "block"; initPeer(); }
+  if (!ZZ_KEYS) { document.getElementById("nokeys").style.display = "block"; initRtc(); }
   else {
     startBtn.disabled = true; setStatus("Entre ton code pour commencer.");
     document.getElementById("lock").style.display = "block";
     var tryUnlock = async function () {
       var k = await ZZAuth.unlock(ZZ_KEYS, document.getElementById("pass").value);
       if (!k) { document.getElementById("lockmsg").textContent = "Mauvais code."; return; }
-      privKey = k; document.getElementById("lock").style.display = "none"; startBtn.disabled = false; initPeer();
+      privKey = k; document.getElementById("lock").style.display = "none"; startBtn.disabled = false; initRtc();
     };
     document.getElementById("unlock").onclick = tryUnlock;
     document.getElementById("pass").onkeydown = function (e) { if (e.key === "Enter") tryUnlock(); };
