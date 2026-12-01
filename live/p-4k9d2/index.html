@@ -14,7 +14,12 @@
   .wrap { max-width: 1100px; }
   .video { width: var(--screen-width); max-width: 860px; margin: 24px auto 0; border: var(--frame-width) solid var(--frame-color); }
   .bar { justify-content: center; }
-  .chat { max-width: 860px; margin-left: auto; margin-right: auto; }
+  .chat { display: none; }
+  #bands { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: #fff; }
+  .band { position: absolute; left: -30vw; width: 160vw; will-change: transform; transform: translate3d(0,0,0) rotate(var(--rot)); animation: slide var(--dur) ease-in-out infinite alternate; animation-delay: var(--del); opacity: var(--op); }
+  @keyframes slide { from { transform: translate3d(calc(var(--dist) * -1), 0, 0) rotate(var(--rot)); } to { transform: translate3d(var(--dist), 0, 0) rotate(var(--rot)); } }
+  .banner, .wrap, footer { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { .band { animation: none; } }
   @media (max-width: 700px) { :root { --screen-width: 100%; } }
 </style>
 <script>
@@ -26,6 +31,7 @@
 </script>
 </head>
 <body>
+<div id="bands"></div>
 <div class="banner" id="banner">ZZzzz LIVE<small>Bienvenue, installe-toi</small></div>
 <div class="wrap">
   <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Connexion...</div></div>
@@ -37,6 +43,19 @@
   <div class="links" id="links"></div>
 </div>
 <footer>© ZZzzz</footer>
+<script>
+  /* BANDES ANIMEES. Reglages dans le lien: ?n=nombre (defaut 9) &s=vitesse (1 = normal, 2 = 2x plus vite) &o=opacite 0-100 (defaut 85) &r=angle en degres (defaut -12) &k=couleurs sans # separees par des virgules, ex k=ff2d55,ffcc00,00c2ff. &x=1 pour desactiver les bandes */
+  (function () { var q = new URLSearchParams(location.search), box = document.getElementById("bands");
+    if (q.get("x") === "1") { box.style.display = "none"; return; }
+    var n = Math.max(1, Math.min(24, parseInt(q.get("n")) || 9)), sp = Math.max(0.2, Math.min(5, parseFloat(q.get("s")) || 1)),
+      op = Math.max(5, Math.min(100, parseInt(q.get("o")) || 85)) / 100, rot = isNaN(parseFloat(q.get("r"))) ? -12 : parseFloat(q.get("r")),
+      cols = (q.get("k") || "ff2d55,ff9500,ffd60a,34c759,00c7be,0a84ff,5e5ce6,bf5af2").split(",").map(function (c) { return "#" + c.replace(/[^0-9a-fA-F]/g, "").slice(0, 6); });
+    for (var i = 0; i < n; i++) { var d = document.createElement("div"); d.className = "band";
+      var h = 3 + (i * 7 % 9) * 1.3; d.style.height = h + "vh"; d.style.top = (i * 100 / n + (i % 2) * 3 - 4) + "vh";
+      d.style.background = cols[i % cols.length]; d.style.setProperty("--rot", rot + "deg"); d.style.setProperty("--op", op);
+      d.style.setProperty("--dist", (8 + (i * 5 % 7) * 4) + "vw"); d.style.setProperty("--dur", ((9 + (i * 3 % 7) * 2) / sp) + "s"); d.style.setProperty("--del", (-i * 1.7) + "s"); box.appendChild(d); }
+  })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../direct/auth.js"></script>
 <script src="../direct/keys.js"></script>
