@@ -41,6 +41,10 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #status { font-size: 0 !important; color: transparent !important; background: transparent !important; position: absolute !important; inset: 0 !important; transform: none !important; }
   #status::after, #spin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50% !important; animation: spin .9s linear infinite; box-sizing: border-box; }
+  #btns { position: fixed; left: 16px; bottom: 14px; z-index: 6; display: flex; gap: 12px; align-items: center; }
+  #btns #tip, #btns #gifb, #btns #hrtb { position: static !important; left: auto !important; bottom: auto !important; height: 38px !important; min-width: 64px; padding: 0 14px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13px Arial, Helvetica, sans-serif !important; letter-spacing: 1px; }
+  #btns #hrtb { display: none; }
+  #btns #hrtb.on { display: inline-flex; }
   #tip { position: fixed; left: 16px; bottom: 14px; z-index: 6; background: #000; color: #fff; font: 700 13px Arial, Helvetica, sans-serif; letter-spacing: 1px; text-decoration: none; padding: 9px 14px; border-radius: 0; }
   #tip:hover { background: #ff3d0a; }
   @media (prefers-reduced-motion: reduce) { .band { animation: none; } }
@@ -61,6 +65,25 @@
   window.ZZ_onBan = function (d) { var w = document.getElementById("who"); if (!w) return;
     try { d ? localStorage.setItem("zzBan", d) : localStorage.removeItem("zzBan"); } catch (e) {}
     w.style.backgroundImage = d ? "linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url(" + d + ")" : ""; w.style.backgroundSize = "cover"; w.style.backgroundPosition = "center"; };
+  /* Diag qualite: ajoute ?stats=1 a l'URL pour voir resolution/debit/type de connexion */
+  (function () { if (!new URLSearchParams(location.search).get("stats")) return;
+    var d = document.createElement("div"); d.id = "zzstats"; d.style.cssText = "position:fixed;top:80px;right:10px;z-index:9;background:rgba(0,0,0,.85);color:#0f0;font:12px monospace;padding:8px 10px;white-space:pre";
+    function addD() { if (document.body) { document.body.appendChild(d); } else setTimeout(addD, 100); } addD();
+    var last = 0, lastT = 0;
+    setInterval(async function () {
+      var v = document.getElementById("v"), pc = window.__zz && window.__zz.pc ? window.__zz.pc() : null, t = "video: " + (v && v.videoWidth || 0) + "x" + (v && v.videoHeight || 0) + "\n";
+      if (pc) { try { var st = await pc.getStats(), inb = null, pair = null, cands = {};
+        st.forEach(function (s) { if (s.type === "inbound-rtp" && s.kind === "video") inb = s; if (s.type === "candidate-pair" && s.state === "succeeded" && s.nominated) pair = s; if (s.type === "local-candidate" || s.type === "remote-candidate") cands[s.id] = s.candidateType; });
+        if (inb) { var now = Date.now(); if (lastT) t += "debit: " + Math.round((inb.bytesReceived - last) * 8 / (now - lastT)) + " kbps\n"; last = inb.bytesReceived; lastT = now; t += "recu: " + (inb.frameWidth || "?") + "x" + (inb.frameHeight || "?") + " @" + (inb.framesPerSecond || "?") + " fps\n"; }
+        if (pair) t += "liaison: " + (cands[pair.localCandidateId] || "?") + "/" + (cands[pair.remoteCandidateId] || "?") + "\n";
+      } catch (e) {} }
+      d.textContent = t;
+    }, 2000);
+  })();
+  /* Rangee de boutons en bas: TIP, GIF, coeur avec ecarts identiques */
+  (function () { var w = document.createElement("div"); w.id = "btns";
+    function go() { document.body.appendChild(w); ["tip", "gifb", "hrtb"].forEach(function (id) { var e = document.getElementById(id); if (e && e.parentNode !== w) w.appendChild(e); }); }
+    if (document.body) go(); var n = 0, t = setInterval(function () { go(); if (++n > 20) clearInterval(t); }, 500); })();
   (function () { try { var b = localStorage.getItem("zzBg"); if (b) window.ZZ_onBg(b); var n = localStorage.getItem("zzBan"); if (n) window.ZZ_onBan(n); } catch (e) {}
   })();
 </script>
