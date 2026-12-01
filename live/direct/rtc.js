@@ -49,7 +49,7 @@ var ZZRTC = (function () {
           var p = snd.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
           if (snd.track.kind === "video") {
             var w = (snd.track.getSettings && snd.track.getSettings().width) || 1280;
-            p.encodings[0].maxBitrate = 2200000; p.encodings[0].maxFramerate = 24; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1280);
+            p.encodings[0].maxBitrate = 1800000; p.encodings[0].maxFramerate = 20; p.encodings[0].scaleResolutionDownBy = Math.max(1, w / 1280);
           } else { p.encodings[0].maxBitrate = 128000; }
           snd.setParameters(p).catch(function () {});
         } catch (e) {}
