@@ -70,7 +70,7 @@ var ZZRTC = (function () {
       };
       addTracks(v);
       v.dc = pc.createDataChannel("d");
-      v.dc.onopen = function () { v.open = true; pushCount(); };
+      v.dc.onopen = function () { v.open = true; pushCount(); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); } catch (e) {} };
       v.dc.onclose = function () { v.open = false; drop(id, v); };
       v.dc.onmessage = async function (ev) {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
