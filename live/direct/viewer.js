@@ -1,5 +1,6 @@
 (function () {
-  document.getElementById("links").innerHTML = (window.LINKS || []).map(function (l) { return '<a href="' + l.u + '">' + l.t + '</a>'; }).join("");
+  var lb = document.getElementById("links");
+  (window.LINKS || []).forEach(function (l) { try { var u = new URL(l.u, location.href); if (u.protocol !== "https:") return; var a = document.createElement("a"); a.href = u.href; a.textContent = String(l.t || ""); lb.appendChild(a); } catch (e) {} });
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log"),
       snd = document.getElementById("snd"), info = document.getElementById("info");
   var nameEl = document.getElementById("name"), textEl = document.getElementById("text");
