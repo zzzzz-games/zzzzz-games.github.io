@@ -106,7 +106,7 @@ var ZZRTC = (function () {
     }
     function onSig(m) {
       if (!m) return;
-      if (m.t === "join" && typeof m.from === "string") { if (blocked[m.from]) { sg.send({ t: "banned", to: m.from }); return; } if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
+      if (m.t === "join" && typeof m.from === "string") { if (blocked[m.from]) { sg.send({ t: "banned", to: m.from }); return; } if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) { make(m.from); if (views[m.from] && typeof m.chat === "string") views[m.from].chat = m.chat.slice(0, 16); } return; }
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
@@ -139,7 +139,7 @@ var ZZRTC = (function () {
     tick(function () { if (window.ZZABR) ZZABR.tick(); Object.keys(views).forEach(function (k) { var v = views[k]; if (v.open && v.dc) { try { v.dc.send(JSON.stringify({ t: "hb", ts: Date.now() })); } catch (e) {} } }); }, 2000);
     return {
       broadcast: bc, count: count,
-      viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "", vq: v.vq || null }; }); },
+      viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "", vq: v.vq || null, chat: v.chat || "" }; }); },
       blockedList: function () { return Object.keys(blocked); },
       kick: function (id) { var v = views[id]; if (v) { log("spectateur " + id.slice(0, 4) + " : retire par le diffuseur"); drop(id, v); } },
       block: function (id) {
@@ -167,7 +167,7 @@ var ZZRTC = (function () {
   function viewer(o) {
     var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0, banned = false, joined0 = false, joinTimer = 0;
     function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
-    function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id }); joined0 = true; }
+    function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id, chat: (window.ZZ_CHAT_ID || "") }); joined0 = true; }
     /* anti-tempete : apres une coupure du diffuseur, tous les spectateurs recoivent hostup en meme temps ; on etale les rejoins sur 0-3 s pour ne pas saturer la signalisation */
     function rejoin() {
       if (banned) return;
