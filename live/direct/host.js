@@ -70,9 +70,36 @@
     }
     return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   }
+  function rebuildMixUI() {
+    var bar = document.getElementById("audiobar"); if (!bar) return;
+    var old2 = document.getElementById("mixbox"); if (old2) old2.remove();
+    var ins = window.ZZAUDIO ? ZZAUDIO.inputs() : [];
+    if (!ins.length) return;
+    var box = document.createElement("div"); box.id = "mixbox"; box.style.cssText = "flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px";
+    ins.forEach(function (inp) {
+      var row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;gap:8px;font-size:12px";
+      var lb = document.createElement("span"); lb.textContent = inp.label; lb.style.cssText = "min-width:130px;font-weight:700";
+      var rg = document.createElement("input"); rg.type = "range"; rg.min = "0"; rg.max = "1.5"; rg.step = "0.05"; rg.value = "1"; rg.style.width = "140px";
+      rg.oninput = function () { inp.__vol = parseFloat(rg.value); ZZAUDIO.setGain(inp, inp.__vol); };
+      var mu = document.createElement("button"); mu.className = "sec"; mu.textContent = "Couper"; mu.style.cssText = "padding:4px 10px;font-size:12px";
+      mu.onclick = function () { ZZAUDIO.setMute(inp, !inp.muted); mu.textContent = inp.muted ? "Reactiver" : "Couper"; };
+      row.appendChild(lb); row.appendChild(rg); row.appendChild(mu); box.appendChild(row);
+    });
+    bar.appendChild(box);
+  }
+  if (window.ZZAUDIO) ZZAUDIO.onChange(rebuildMixUI);
+  function mixInto(stream) {
+    if (!window.ZZAUDIO) return;
+    var at = stream.getAudioTracks(); if (!at.length) return;
+    var inp = ZZAUDIO.addSource(at[0], "Son ecran/systeme");
+    if (!inp) return;
+    var out = ZZAUDIO.outTrack(); if (!out) return;
+    stream.removeTrack(at[0]); stream.addTrack(out);
+  }
   document.getElementById("start").onclick = async function () {
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
     initRtc();
+    mixInto(stream);
     v.srcObject = stream; setStatus("");
     var hasAudio = stream.getAudioTracks().length > 0;
     ai.textContent = hasAudio ? "Son capture : OK" : "AUCUN SON CAPTE. Cause probable : dans la fenetre de partage, il faut cliquer sur l'onglet 'Ecran entier' (pas 'Fenetre') puis cocher 'Partager aussi l'audio du systeme' en bas, avant de cliquer Partager. Clique 'Arreter le live' et recommence. Sinon utilise le bouton 'Ajouter une entree audio' ci-dessous.";
@@ -94,10 +121,16 @@
       }
       var a = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: sel.value }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       if (!stream) { setStatus("Demarre d'abord le partage d'ecran."); return; }
-      stream.getAudioTracks().forEach(function (t) { stream.removeTrack(t); });
-      stream.addTrack(a.getAudioTracks()[0]);
-      ai.textContent = "Son : entree audio ajoutee"; ai.style.color = "#0a0"; startMeter(stream);
-      rtc.setStream(null); rtc.setStream(stream);
+      var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "Entree";
+      if (window.ZZAUDIO && ZZAUDIO.ready()) {
+        ZZAUDIO.addSource(a.getAudioTracks()[0], label);
+        ai.textContent = "Son : entree ajoutee au mixage (sans coupure)"; ai.style.color = "#0a0"; startMeter(stream);
+      } else {
+        stream.getAudioTracks().forEach(function (t) { stream.removeTrack(t); });
+        stream.addTrack(a.getAudioTracks()[0]);
+        ai.textContent = "Son : entree audio ajoutee"; ai.style.color = "#0a0"; startMeter(stream);
+        rtc.setStream(null); rtc.setStream(stream);
+      }
     } catch (e) { ai.textContent = "Entree audio refusee ou introuvable."; ai.style.color = "#c00"; }
   };
   var meterT = null, meterCtx = null;
@@ -127,6 +160,8 @@
   function stopLive() {
     if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
     stopMeter();
+    if (window.ZZAUDIO) ZZAUDIO.close();
+    var mx = document.getElementById("mixbox"); if (mx) mx.remove();
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     if (rtc) rtc.setStream(null);
     stream = null; v.srcObject = null;
