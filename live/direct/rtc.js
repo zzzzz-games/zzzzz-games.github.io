@@ -79,7 +79,7 @@ var ZZRTC = (function () {
       views[id] = v;
       
       pc.onnegotiationneeded = async function () {
-        try { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc, 1500); v.answered = false; v.offer = pc.localDescription; v.sent = true; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
+        try { var off = await pc.createOffer(); if (window.ZZAUDIO && ZZAUDIO.mungeSdp) off = { type: off.type, sdp: ZZAUDIO.mungeSdp(off.sdp) }; await pc.setLocalDescription(off); await gathered(pc, 1500); v.answered = false; v.offer = pc.localDescription; v.sent = true; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
       };
       pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") { log("spectateur " + id.slice(0, 4) + " : connexion perdue"); drop(id, v); } };
       pc.oniceconnectionstatechange = function () {
