@@ -56,7 +56,7 @@
     var on = !!(v && v.srcObject && v.srcObject.active && v.videoWidth > 0 && !v.paused);
     if (on && !liveOn) { setTotal(0); seen = {}; }
     liveOn = on;
-    if (btn) btn.style.display = on ? "flex" : "none";
+    if (btn) btn.style.display = "flex"; /* toujours visible : meme rangée que TIP/GIF, meme sans image (mobile) */
     setTimeout(poll, 1000);
   }
   function init() { build(); connect(); poll(); }
