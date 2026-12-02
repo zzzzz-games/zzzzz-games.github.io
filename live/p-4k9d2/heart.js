@@ -12,7 +12,7 @@
     if (btn) return;
     var st = document.createElement("style");
     st.textContent = "#hrtb{position:fixed;left:162px;bottom:14px;z-index:6;background:#000;color:#fff;font:700 13px Arial,Helvetica,sans-serif;letter-spacing:1px;padding:9px 14px;border:0;border-radius:0;cursor:pointer;display:none;align-items:center;gap:7px}#hrtb:hover{background:#ff3d0a}#hrtb .hh{color:#ff3d0a;font-size:15px;line-height:1}#hrtb:hover .hh{color:#fff}" +
-      "#hrtly{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}#hrtly i{position:absolute;bottom:-30px;font-style:normal;color:#ff3d0a;text-shadow:0 0 6px rgba(0,0,0,.35);animation:hfl 3.2s ease-in forwards;will-change:transform,opacity}@keyframes hfl{0%{transform:translate(0,0) scale(.6);opacity:0}8%{opacity:1}100%{transform:translate(var(--sx),calc(-1 * var(--hh))) scale(1.15) rotate(var(--rr));opacity:0}}";
+      "#hrtly{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}#hrtly i{position:absolute;bottom:-30px;font-style:normal;color:#ff3d0a;text-shadow:0 0 6px rgba(0,0,0,.35);animation:hfl 3.2s ease-in forwards;will-change:transform,opacity}@keyframes hfl{0%{transform:translate(0,0) scale(.6);opacity:0}8%{opacity:1}100%{transform:translate(var(--sx),calc(-1 * var(--hh))) scale(1.15) rotate(var(--rr));opacity:0}}@media (prefers-reduced-motion: reduce){#hrtly i{animation:hflr 1.2s ease-out forwards!important}@keyframes hflr{0%{opacity:0}20%{opacity:1}100%{opacity:0}}}";
     document.head.appendChild(st);
     btn = document.createElement("button"); btn.id = "hrtb"; btn.type = "button"; btn.setAttribute("aria-label", "Envoyer un coeur");
     btn.innerHTML = '<span class="hh">&#10084;</span><span id="hrtn">0</span>';
