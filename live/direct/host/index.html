@@ -58,7 +58,7 @@
   <div class="bar" id="ckbar"><span class="lbl">AVANT LE LIVE</span><span id="ck_supa">.. Serveur de signalisation</span><span id="ck_cle">.. Cle diffuseur</span><span id="ck_son">.. Son detecte</span><span id="ck_up">.. Upload (estimation apres demarrage)</span><span style="font-size:11px;color:#666">Raccourcis en live : E = ecran, V = ecran+cam, C = cam, P = pause, S = son seul</span></div>
   <div class="bar" id="scenebar" style="display:none"><span class="lbl">SCENE</span><button data-sc="ecran" class="sec">Ecran</button><button data-sc="pip" class="sec">Ecran + cam (coin)</button><button data-sc="cam" class="sec">Cam seule</button><button data-sc="pause" class="sec">Pause</button><button id="camon" class="sec">Activer la camera</button></div>
   <div class="bar" id="audiobar"><span class="lbl">SON</span><select id="adev" style="display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio</button><span id="audioinfo"></span></div>
-  <div class="bar" id="qualbar"><span class="lbl">QUALITE</span><select id="qmode" style="font:inherit;padding:8px"><option value="auto">Auto (recommande)</option><option value="manual">Manuel</option></select><select id="qtier" style="font:inherit;padding:8px;display:none"></select><select id="qcontent" style="font:inherit;padding:8px"><option value="balanced">Equilibre</option><option value="motion">Mouvement (concert)</option><option value="detail">Nettete (image calme)</option></select><span id="qcur" style="font-size:12px;color:#666">Palier : -</span></div>
+  <div class="bar" id="qualbar"><span class="lbl">QUALITE</span><select id="qmode" style="font:inherit;padding:8px"><option value="auto">Auto (recommande)</option><option value="manual">Manuel</option></select><select id="qtier" style="font:inherit;padding:8px;display:none"></select><select id="qcontent" style="font:inherit;padding:8px"><option value="balanced">Equilibre</option><option value="motion">Mouvement (concert)</option><option value="detail">Nettete (image calme)</option></select><select id="qcap" style="font:inherit;padding:8px" title="Plafond de debit : limite volontaire de ta connexion"><option value="0">Plafond : Auto</option><option value="6000000">Plafond : 6 Mb/s</option><option value="4000000">Plafond : 4 Mb/s</option><option value="2500000">Plafond : 2,5 Mb/s</option><option value="1500000">Plafond : 1,5 Mb/s</option></select><span id="qcur" style="font-size:12px;color:#666">Palier : -</span></div>
   <div class="bar" style="margin-bottom:0"><span class="lbl">JOURNAL</span><input id="jfilter" placeholder="Filtrer le journal" style="font:inherit;padding:6px;max-width:220px"><button id="jcopy" class="sec" style="padding:6px 12px;font-size:12px">Copier le journal</button></div>
   <div id="journal"></div>
   <div class="bar" style="margin-bottom:0"><span class="lbl">SPECTATEURS</span></div>
@@ -74,11 +74,11 @@
 <script src="../common.js?v=3"></script>
 <script src="../rtc.js?v=13"></script>
 <script src="../stats.js?v=1"></script>
-<script src="../abr.js?v=2"></script>
+<script src="../abr.js?v=3"></script>
 <script src="../audio.js?v=1"></script>
 <script src="../scenes.js?v=1"></script>
 <script src="../hud.js?v=2"></script>
-<script src="../host.js?v=14"></script>
+<script src="../host.js?v=15"></script>
 <script>window.ZZ_CHAT_HOST = true;</script>
 <script src="../../p-4k9d2/chat.js?v=6"></script>
 <script src="../../p-4k9d2/allo.js?v=3"></script>
