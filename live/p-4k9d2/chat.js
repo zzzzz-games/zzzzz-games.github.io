@@ -15,20 +15,27 @@
     "#zform button:disabled{background:#777}#zlog .mod{float:right;margin-left:8px}#zlog .mod a{font-size:12px;color:#fff;background:#000;padding:1px 6px;margin-left:3px;cursor:pointer}#ztools{display:none;border-bottom:2px solid #111;padding:6px 10px;font-size:13px}#ztools a{background:#000;color:#fff;padding:3px 8px;cursor:pointer;margin-right:6px}";
   document.head.appendChild(st);
   var box = document.createElement("div"); box.id = "zchat";
-  box.innerHTML = '<div id="ztools"><a id="zclear">Tout effacer</a><a id="zunblock">Debloquer tous</a><a id="zslow">Mode lent: NON</a><a id="zwords">Mots interdits</a></div><div id="zpin"></div><div id="zlog"></div><form id="zform" autocomplete="off"><input id="zname" maxlength="' + MAXNAME + '" placeholder="Pseudo"><input id="ztext" maxlength="' + MAXLEN + '" placeholder="Message"><button id="zgo" type="submit">OK</button></form>';
+  box.innerHTML = '<div id="ztools"><a id="zclear">Tout effacer</a><a id="zunblock">Debloquer tous</a><a id="zslow">Mode lent: NON</a><a id="zonly">Chat reserve: NON</a><a id="zwords">Mots interdits</a></div><div id="zpin"></div><div id="zlog"></div><form id="zform" autocomplete="off"><input id="zname" maxlength="' + MAXNAME + '" placeholder="Pseudo"><input id="ztext" maxlength="' + MAXLEN + '" placeholder="Message"><button id="zgo" type="submit">OK</button></form>';
   (document.querySelector(".wrap") || document.body).appendChild(box);
   if (!window.ZZ_CHAT_HOST && q.get("chat") !== "1") box.style.display = "none"; /* chat texte desactive cote spectateurs (remplace par des GIFs); ?chat=1 pour le reactiver */
   var log = document.getElementById("zlog"), nm = document.getElementById("zname"), tx = document.getElementById("ztext"), go = document.getElementById("zgo"),
-      pinEl = document.getElementById("zpin"), slowEl = document.getElementById("zslow");
+      pinEl = document.getElementById("zpin"), slowEl = document.getElementById("zslow"), onlyEl = document.getElementById("zonly");
   try { nm.value = localStorage.getItem("zzName") || ""; } catch (e) {}
   function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim().slice(0, n); }
-  var HOST = !!window.ZZ_CHAT_HOST, byId = {}, bi = {}, bn = {}, words = [], slowMs = 0, pinData = null;
+  var HOST = !!window.ZZ_CHAT_HOST, byId = {}, bi = {}, bn = {}, wl = {}, wn = {}, onlyOn = false, words = [], slowMs = 0, pinData = null;
   function lc(n) { return String(n).toLowerCase(); }
   try { var sv = JSON.parse(localStorage.getItem("zzBlocks") || "null"); if (HOST && sv) { (sv.i || []).forEach(function (x) { bi[x] = 1; }); (sv.n || []).forEach(function (x) { bn[x] = 1; }); } } catch (e) {}
   try { var wv = JSON.parse(localStorage.getItem("zzWords") || "null"); if (HOST && wv && wv.length) words = wv.map(function (w) { return lc(clean(w, 30)); }).filter(Boolean).slice(0, 50); } catch (e) {}
   try { if (HOST) { var sv2 = parseInt(localStorage.getItem("zzSlow") || "0", 10); if (sv2 > 0) slowMs = Math.min(60, sv2) * 1000; } } catch (e) {}
-  if (HOST) { document.getElementById("ztools").style.display = "block"; paintSlow(); }
+  try { if (HOST) { var av = JSON.parse(localStorage.getItem("zzAllow") || "null"); if (av) { (av.i || []).slice(0, 200).forEach(function (x) { wl[String(x).slice(0, 20)] = 1; }); (av.n || []).slice(0, 200).forEach(function (x) { wn[lc(String(x).slice(0, 20))] = 1; }); onlyOn = !!av.on; } } } catch (e) {}
+  if (HOST) { document.getElementById("ztools").style.display = "block"; paintSlow(); paintOnly(); }
   function blocked(i, n) { return !!(bi[i] || bn[lc(n)]); }
+  function allowed(i, n) { return !!(wl[i] || wn[lc(n)]); }
+  function gated(i, n) { return onlyOn && !allowed(i, n); }
+  function paintOnly() { if (onlyEl) onlyEl.textContent = "Chat reserve: " + (onlyOn ? "OUI" : "NON"); }
+  function saveAllow() { try { localStorage.setItem("zzAllow", JSON.stringify({ on: onlyOn, i: Object.keys(wl), n: Object.keys(wn) })); } catch (e) {} }
+  function sendAllow() { mod({ a: "allow", l: { on: onlyOn ? 1 : 0, i: Object.keys(wl).slice(0, 200), n: Object.keys(wn).slice(0, 200) } }); }
+  function applyAllow() { if (!onlyOn) return; Array.prototype.slice.call(log.children).forEach(function (e) { if (e.className !== "sys" && !allowed(e.getAttribute("data-i"), e.getAttribute("data-n"))) e.parentNode.removeChild(e); }); }
   function bad(t) { var x = lc(t); return words.some(function (w) { return w && x.indexOf(w) >= 0; }); }
   function paintSlow() { if (slowEl) slowEl.textContent = "Mode lent: " + (slowMs > 0 ? (slowMs / 1000) + " s" : "NON"); }
   function paintPin() {
@@ -52,8 +59,9 @@
       d.setAttribute("data-i", sid || ""); d.setAttribute("data-n", lc(n));
       if (HOST) { var md = document.createElement("span"); md.className = "mod"; var x = document.createElement("a"); x.textContent = "x"; x.title = "Supprimer"; x.onclick = function () { mod({ a: "del", k: k }); remove(k); };
         var bl = document.createElement("a"); bl.textContent = "bloquer"; bl.onclick = function () { bi[sid] = 1; bn[lc(n)] = 1; saveBlocks(); sendBlocks(); applyBlocks(); };
+        var au = document.createElement("a"); au.textContent = "autoriser"; au.title = "Autoriser ce spectateur a ecrire quand le chat est reserve (un nouveau clic le retire)"; au.onclick = function () { if (wl[sid]) { delete wl[sid]; delete wn[lc(n)]; } else { wl[sid] = 1; wn[lc(n)] = 1; } saveAllow(); sendAllow(); };
         var pn = document.createElement("a"); pn.textContent = "epingler"; pn.onclick = function () { setPin({ n: n, t: t }); mod({ a: "state", l: stateL() }); };
-        md.appendChild(x); md.appendChild(bl); md.appendChild(pn); d.appendChild(md); }
+        md.appendChild(x); md.appendChild(bl); md.appendChild(au); md.appendChild(pn); d.appendChild(md); }
       var b = document.createElement("b"); b.textContent = n + " "; d.appendChild(b); d.appendChild(document.createTextNode(t)); if (k) byId[k] = d; }
     log.appendChild(d); while (log.children.length > KEEP) log.removeChild(log.firstChild);
     if (atBottom) log.scrollTop = log.scrollHeight;
@@ -66,10 +74,11 @@
     var txt = "zz-mod:" + m.a + ":" + (m.k || "") + ":" + (m.l ? JSON.stringify(m.l) : "") + ":" + m.ts;
     Promise.resolve(window.ZZ_SIGN ? window.ZZ_SIGN(txt) : "").then(function (sig) { m.sig = sig || ""; ch.send({ type: "broadcast", event: "mod", payload: m }); });
   }
-  function sendBlocks() { mod({ a: "blocks", l: { i: Object.keys(bi), n: Object.keys(bn) } }); mod({ a: "state", l: stateL() }); }
+  function sendBlocks() { mod({ a: "blocks", l: { i: Object.keys(bi), n: Object.keys(bn) } }); mod({ a: "state", l: stateL() }); sendAllow(); }
   /* Muet chat par identifiant spectateur (bouton dans le panneau SPECTATEURS) : le spectateur regarde toujours, ses messages n'apparaissent plus nulle part. */
   window.ZZ_CHAT_MUTE = function (id, on) { if (!HOST || !id) return; id = String(id).slice(0, 20); if (on) bi[id] = 1; else delete bi[id]; saveBlocks(); sendBlocks(); };
   window.ZZ_CHAT_MUTED = function (id) { return !!bi[id]; };
+  window.__zzChatState = function () { return { only: onlyOn, allows: Object.keys(wl).length + Object.keys(wn).length }; }; /* sonde de test */
   function onMod(p) {
     if (!p || typeof p.a !== "string" || typeof p.ts !== "number" || Math.abs(Date.now() - p.ts) > 120000) return;
     var txt = "zz-mod:" + p.a + ":" + (m_k(p)) + ":" + (p.l ? JSON.stringify(p.l) : "") + ":" + p.ts;
@@ -79,6 +88,13 @@
       if (p.a === "del" && typeof p.k === "string") remove(p.k);
       else if (p.a === "clear") { log.innerHTML = ""; byId = {}; }
       else if (p.a === "blocks" && p.l) { bi = {}; bn = {}; (p.l.i || []).slice(0, 500).forEach(function (x) { bi[String(x).slice(0, 20)] = 1; }); (p.l.n || []).slice(0, 500).forEach(function (x) { bn[lc(String(x).slice(0, 20))] = 1; }); applyBlocks(); }
+      else if (p.a === "allow" && p.l) {
+        var wasOnly = onlyOn; onlyOn = !!p.l.on; wl = {}; wn = {};
+        (p.l.i || []).slice(0, 200).forEach(function (x) { wl[String(x).slice(0, 20)] = 1; });
+        (p.l.n || []).slice(0, 200).forEach(function (x) { wn[lc(String(x).slice(0, 20))] = 1; });
+        if (onlyOn !== wasOnly) add("", onlyOn ? "Chat reserve aux spectateurs autorises." : "Chat ouvert a tous.", true);
+        applyAllow();
+      }
       else if (p.a === "state" && p.l) {
         var ns = parseInt(p.l.slow, 10); ns = (isFinite(ns) && ns > 0) ? Math.min(60, ns) * 1000 : 0;
         if (ns !== slowMs) { slowMs = ns; paintSlow(); if (slowMs > 0) add("", "Mode lent : un message toutes les " + (slowMs / 1000) + " s.", true); }
@@ -97,7 +113,7 @@
     ch.on("broadcast", { event: "msg" }, function (m) {
       var p = m && m.payload; if (!p || typeof p.i !== "string" || typeof p.k !== "string") return;
       var now = Date.now(); if (seen[p.i] && now - seen[p.i] < 1500) return; seen[p.i] = now;
-      var n = clean(p.n, MAXNAME), t = clean(p.t, MAXLEN); if (!n || !t || blocked(p.i, n) || bad(t)) return; add(n, t, false, p.k.slice(0, 24), p.i.slice(0, 20));
+      var n = clean(p.n, MAXNAME), t = clean(p.t, MAXLEN); if (!n || !t || blocked(p.i, n) || bad(t)) return; if (!HOST && gated(p.i, n)) return; add(n, t, false, p.k.slice(0, 24), p.i.slice(0, 20));
     });
     ch.on("broadcast", { event: "mod" }, function (m) { onMod(m && m.payload); });
     ch.subscribe(function (s) { if (s === "SUBSCRIBED") { add("", "Chat connecte.", true); if (HOST) setTimeout(sendBlocks, 800); } });
@@ -105,6 +121,7 @@
   }
   document.getElementById("zclear").onclick = function () { if (confirm("Tout effacer le chat pour tout le monde ?")) { log.innerHTML = ""; byId = {}; mod({ a: "clear" }); } };
   document.getElementById("zunblock").onclick = function () { bi = {}; bn = {}; saveBlocks(); sendBlocks(); };
+  onlyEl.onclick = function () { onlyOn = !onlyOn; paintOnly(); saveAllow(); sendAllow(); add("", onlyOn ? "Chat reserve aux spectateurs autorises." : "Chat ouvert a tous.", true); };
   slowEl.onclick = function () {
     slowMs = slowMs <= 0 ? 10000 : (slowMs <= 10000 ? 30000 : 0);
     try { localStorage.setItem("zzSlow", String(slowMs / 1000)); } catch (e) {}
@@ -124,7 +141,9 @@
     var gap = Math.max(GAP, slowMs);
     var now = Date.now(); if (!HOST && now - last < gap) { add("", "Doucement, un message toutes les " + Math.round(gap / 1000) + " s.", true); return; }
     last = now; try { localStorage.setItem("zzName", n); } catch (x) {}
-    var k = me + now.toString(36); ch.send({ type: "broadcast", event: "msg", payload: { i: me, k: k, n: n, t: t } }); add(n, t, false, k, me); tx.value = "";
+    var k = me + now.toString(36); ch.send({ type: "broadcast", event: "msg", payload: { i: me, k: k, n: n, t: t } });
+    if (!HOST && gated(me, n)) add("", "Chat reserve : ton message n'est visible que par le diffuseur.", true); else add(n, t, false, k, me);
+    tx.value = "";
     if (!HOST) { go.disabled = true; setTimeout(function () { go.disabled = false; }, gap); }
   };
   connect();
