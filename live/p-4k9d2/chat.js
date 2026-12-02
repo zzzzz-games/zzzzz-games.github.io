@@ -48,7 +48,7 @@
   function onMod(p) {
     if (!p || typeof p.a !== "string" || typeof p.ts !== "number" || Math.abs(Date.now() - p.ts) > 120000) return;
     var txt = "zz-mod:" + p.a + ":" + (p.k || "") + ":" + (p.l ? JSON.stringify(p.l) : "") + ":" + p.ts;
-    var ok = (typeof ZZ_KEYS === "undefined" || !ZZ_KEYS) ? Promise.resolve(true) : (window.ZZAuth ? ZZAuth.verify(ZZ_KEYS, txt, String(p.sig || "")) : Promise.resolve(false));
+    var ok = (window.ZZAuth && typeof ZZ_KEYS !== "undefined" && ZZ_KEYS) ? ZZAuth.verify(ZZ_KEYS, txt, String(p.sig || "")) : Promise.resolve(false);
     ok.then(function (good) {
       if (!good || HOST) return;
       if (p.a === "del" && typeof p.k === "string") remove(p.k);
