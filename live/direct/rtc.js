@@ -41,7 +41,59 @@ var ZZRTC = (function () {
       if (views[id] !== v) return;
       if (window.ZZABR && v.pc) ZZABR.remove(v.pc);
       try { v.dc && v.dc.close(); } catch (e) {} try { v.pc.close(); } catch (e) {}
-      delete views[id]; pushCount();
+      delete views[id];
+      callQ = callQ.filter(function (x) { return x.id !== id; });
+      if (callCur && callCur.id === id) callCut(); else qSend();
+      pushCount();
+    }
+    /* ---- Mode radio : appel en direct d'un spectateur, UN seul a l'antenne, rien d'audible avant acceptation du diffuseur ---- */
+    var callQ = [], callCur = null, callPc = null, lastCut = {};
+    function qSend() {
+      callQ.forEach(function (x, i) { var v = views[x.id]; if (v && v.dc && v.dc.readyState === "open") { try { v.dc.send(JSON.stringify({ t: "callst", s: "wait", pos: i + 1 })); } catch (e) {} } });
+      if (o.onCallQ) o.onCallQ(callQ.slice(), callCur ? { id: callCur.id, n: callCur.n } : null);
+    }
+    function callAsk(id, n) {
+      if (callCur && callCur.id === id) return;
+      if (Date.now() - (lastCut[id] || 0) < 60000) return; /* anti-spam : 60 s apres un refus ou une coupure */
+      if (callQ.some(function (x) { return x.id === id; }) || callQ.length >= 20) return;
+      callQ.push({ id: id, n: String(n || "Anonyme").slice(0, 20) });
+      log("demande d'antenne : " + String(n || "un spectateur").slice(0, 20) + " (panneau ANTENNE, a toi de choisir).");
+      qSend();
+    }
+    function callRefuse(id) {
+      if (!callQ.some(function (x) { return x.id === id; })) return;
+      callQ = callQ.filter(function (x) { return x.id !== id; }); lastCut[id] = Date.now();
+      var v = views[id]; if (v && v.dc && v.dc.readyState === "open") { try { v.dc.send(JSON.stringify({ t: "callst", s: "off" })); } catch (e) {} }
+      qSend();
+    }
+    function callAccept(id) {
+      if (callCur) { log("un intervenant est deja a l'antenne : coupe-le d'abord, un seul a la fois."); return; }
+      var it = callQ.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+      var v = views[id]; if (!v || !v.dc || v.dc.readyState !== "open") { callQ = callQ.filter(function (x) { return x.id !== id; }); qSend(); return; }
+      callQ = callQ.filter(function (x) { return x.id !== id; });
+      callCur = it; callPc = new RTCPeerConnection(ICE); var me = callPc;
+      callPc.onicecandidate = function (e) { if (e.candidate && callPc === me) { try { v.dc.send(JSON.stringify({ t: "call-ice", c: e.candidate })); } catch (x) {} } };
+      callPc.ontrack = function (e) { if (callPc === me && o.onCallAudio) o.onCallAudio(e.streams[0], it.id, it.n); };
+      callPc.onconnectionstatechange = function () { if (callPc === me && (callPc.connectionState === "failed" || callPc.connectionState === "closed")) callCut(); };
+      callPc.addTransceiver("audio", { direction: "recvonly" });
+      callPc.createOffer().then(function (of) { return callPc.setLocalDescription(of); }).then(function () { return gathered(callPc, 1500); }).then(function () {
+        if (callPc !== me || !callCur || callCur.id !== id) return;
+        try { v.dc.send(JSON.stringify({ t: "call-off", sdp: callPc.localDescription })); } catch (e) {}
+      }).catch(function () { callCut(); });
+      try { v.dc.send(JSON.stringify({ t: "callst", s: "on" })); } catch (e) {}
+      bc({ t: "callon", n: it.n });
+      log(it.n + " passe a l'antenne : tout le monde l'entend. Tu peux le couper a tout moment (panneau ANTENNE).");
+      qSend();
+    }
+    function callCut() {
+      if (!callCur) return;
+      var it = callCur; callCur = null; lastCut[it.id] = Date.now();
+      try { callPc && callPc.close(); } catch (e) {} callPc = null;
+      var v = views[it.id]; if (v && v.dc && v.dc.readyState === "open") { try { v.dc.send(JSON.stringify({ t: "callst", s: "off" })); } catch (e) {} }
+      bc({ t: "calloff" });
+      if (o.onCallAudioEnd) o.onCallAudioEnd(it.id);
+      log(it.n + " n'est plus a l'antenne.");
+      qSend();
     }
     /* Quota TURN gratuit limite: si la connexion d'un spectateur passe par le relais TURN, on reduit le debit video pour economiser le quota */
     function checkRelay(v, id) {
@@ -99,6 +151,10 @@ var ZZRTC = (function () {
         if (!m) return;
         if (m.t === "hello" && typeof m.nonce === "string" && m.nonce.length < 64 && o.sign) { v.dc.send(JSON.stringify({ t: "auth", sig: await o.sign("zz-live:" + m.nonce) })); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); var bg = o.bg && o.bg(); if (bg) v.dc.send(JSON.stringify({ t: "bg", d: bg })); var bn = o.ban && o.ban(); if (bn) v.dc.send(JSON.stringify({ t: "ban", d: bn })); } catch (e) {} return; }
         if (m.t === "vq") { v.vq = { fps: +m.fps || 0, loss: +m.loss || 0, jit: +m.jit || 0, at: Date.now() }; return; }
+        if (m.t === "callreq") { callAsk(id, m.n); return; }
+        if (m.t === "callx") { if (callCur && callCur.id === id) callCut(); else callRefuse(id); return; }
+        if (m.t === "call-ans") { if (callCur && callCur.id === id && callPc) callPc.setRemoteDescription(m.sdp).catch(function () {}); return; }
+        if (m.t === "call-ice") { if (callCur && callCur.id === id && callPc && callPc.remoteDescription) callPc.addIceCandidate(m.c).catch(function () {}); return; }
         if (m.t !== "chat") return;
         if (Date.now() - v.last < 800) return; v.last = Date.now();
         var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
@@ -148,6 +204,8 @@ var ZZRTC = (function () {
         if (v) { try { if (v.dc && v.dc.readyState === "open") v.dc.send(JSON.stringify({ t: "banned" })); } catch (e) {} log("spectateur " + id.slice(0, 4) + " : bloque par toi. Il ne peut plus revenir tant qu'il est bloque."); var vv = v; setTimeout(function () { drop(id, vv); }, 400); }
       },
       unblock: function (id) { delete blocked[id]; saveBlocked(); },
+      callAccept: callAccept, callRefuse: callRefuse, callCut: callCut,
+      callState: function () { return { q: callQ.slice(), cur: callCur ? { id: callCur.id, n: callCur.n } : null }; },
       setVideo: function (on) {
         vidOff = !on; var vt = stream && stream.getVideoTracks()[0];
         Object.keys(views).forEach(function (k) { vsend(views[k].pc, on ? (vt || null) : null); });
@@ -172,7 +230,37 @@ var ZZRTC = (function () {
 
   function viewer(o) {
     var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0, banned = false, joined0 = false, joinTimer = 0;
-    function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
+    var callPc = null, callTrack = null, callOn = false;
+    function dsend(m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); }
+    function callClose() {
+      if (callPc) { try { callPc.close(); } catch (e) {} callPc = null; }
+      if (callTrack) { try { callTrack.stop(); } catch (e) {} callTrack = null; }
+      if (callOn) { callOn = false; if (o.onCallState) o.onCallState("off", 0); }
+    }
+    async function callMsg(m) {
+      if (m.t === "callst") { if (m.s === "off") callClose(); if (o.onCallState) o.onCallState(m.s, m.pos | 0); return; }
+      if (m.t === "call-off") {
+        callClose();
+        var tr = null;
+        try { tr = o.callMic ? await o.callMic() : null; } catch (e) { tr = null; }
+        if (!tr) { dsend({ t: "callx" }); return; }
+        callPc = new RTCPeerConnection(ICE); var me = callPc; callTrack = tr;
+        callPc.onicecandidate = function (e) { if (e.candidate && callPc === me) dsend({ t: "call-ice", c: e.candidate }); };
+        callPc.onconnectionstatechange = function () { if (callPc === me && (callPc.connectionState === "failed" || callPc.connectionState === "closed")) callClose(); };
+        callPc.addTrack(tr, new MediaStream([tr]));
+        tr.onended = function () { callClose(); };
+        try {
+          await callPc.setRemoteDescription(m.sdp);
+          var an = await callPc.createAnswer(); await callPc.setLocalDescription(an);
+          await gathered(callPc, 1500);
+          if (callPc === me) { dsend({ t: "call-ans", sdp: callPc.localDescription }); callOn = true; if (o.onCallState) o.onCallState("onair", 0); }
+        } catch (e) { callClose(); dsend({ t: "callx" }); }
+        return;
+      }
+      if (m.t === "call-ice") { if (callPc && callPc.remoteDescription) callPc.addIceCandidate(m.c).catch(function () {}); return; }
+      if (o.onAirInfo) o.onAirInfo(m); /* callon / calloff / calllvl : infos d'antenne pour tous */
+    }
+    function reset() { callClose(); try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
     function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id, chat: (window.ZZ_CHAT_ID || "") }); joined0 = true; }
     /* anti-tempete : apres une coupure du diffuseur, tous les spectateurs recoivent hostup en meme temps ; on etale les rejoins sur 0-3 s pour ne pas saturer la signalisation */
     function rejoin() {
@@ -190,7 +278,7 @@ var ZZRTC = (function () {
       pc.ondatachannel = function (e) {
         dc = e.channel;
         dc.onopen = function () { open = true; o.onOpen(); };
-        dc.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m && m.t === "hb") { lastHb = Date.now(); return; } if (m && m.t === "banned") { banned = true; if (o.onBanned) o.onBanned(); reset(); return; } try { o.onData(m); } catch (x) {} };
+        dc.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m && m.t === "hb") { lastHb = Date.now(); return; } if (m && m.t === "banned") { banned = true; if (o.onBanned) o.onBanned(); reset(); return; } if (m && (m.t === "call-off" || m.t === "call-ice" || m.t === "callst" || m.t === "callon" || m.t === "calloff" || m.t === "calllvl")) { callMsg(m); return; } try { o.onData(m); } catch (x) {} };
         dc.onclose = function () { open = false; if (banned) { reset(); return; } o.onClosed(); reset(); };
       };
       pc.onconnectionstatechange = function () { if (pc && pc.connectionState === "failed") { o.onClosed(); reset(); } };
@@ -225,7 +313,9 @@ var ZZRTC = (function () {
       if (pc && pc.iceConnectionState === "disconnected" && weakSince && Date.now() - weakSince > 15000) { reset(); o.onClosed(); rejoin(); }
       if (open && lastHb && Date.now() - lastHb > 8000) { reset(); o.onClosed(); rejoin(); }
     }, 4000);
-    return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
+    return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); },
+      callAsk: function (n) { if (open) dsend({ t: "callreq", n: String(n || "").slice(0, 20) }); },
+      callBye: function () { dsend({ t: "callx" }); callClose(); } };
   }
   return { host: host, viewer: viewer };
 })();
