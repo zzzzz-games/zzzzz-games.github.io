@@ -308,3 +308,35 @@
       bs.textContent = live ? "EN DIRECT" : "HORS LIGNE"; bs.className = live ? "live" : "";
     }, 500);
   })();
+
+  /* ---------- panneau SPECTATEURS : liste en direct + retirer/bloquer ---------- */
+  (function () {
+    var box = document.getElementById("speclist"); if (!box) return;
+    function row(txt, actions) {
+      var d = document.createElement("div"); d.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #ddd;font-size:13px";
+      var s = document.createElement("span"); s.textContent = txt; s.style.cssText = "flex:1;min-width:200px"; d.appendChild(s);
+      actions.forEach(function (a) { var b = document.createElement("button"); b.className = "sec"; b.style.cssText = "padding:3px 10px;font-size:12px"; b.textContent = a.t; b.onclick = a.f; d.appendChild(b); });
+      return d;
+    }
+    function paint() {
+      if (!rtc || !rtc.viewers) { box.innerHTML = '<div style="font-size:13px;color:#666;padding:4px 0">Le panneau spectateurs apparait quand le live est lance.</div>'; return; }
+      var vs = rtc.viewers(), snap = window.ZZABR ? ZZABR.snapshot() : null, stats = {};
+      if (snap) snap.viewers.forEach(function (v) { stats[v.id] = v; });
+      box.innerHTML = "";
+      if (!vs.length) { box.innerHTML = '<div style="font-size:13px;color:#666;padding:4px 0">Aucun spectateur connecte.</div>'; }
+      vs.forEach(function (v) {
+        var st = stats[v.abr] || {};
+        var txt = "Spectateur " + v.id.slice(0, 4) + " - " + (v.open ? (st.relay ? "relais" : "direct") + ", " + (st.tier || "?") + ", " + (st.kbps || 0) + " kb/s" + (st.rtt != null ? ", rtt " + Math.round(st.rtt) + " ms" : "") + (st.lost != null ? ", pertes " + Math.round(st.lost * 100) + "%" : "") : "connexion...");
+        box.appendChild(row(txt, [
+          { t: "Retirer", f: function () { rtc.kick(v.id); paint(); } },
+          { t: "Bloquer", f: function () { rtc.block(v.id); paint(); } }
+        ]));
+      });
+      var bl = rtc.blockedList ? rtc.blockedList() : [];
+      if (bl.length) {
+        var h = document.createElement("div"); h.style.cssText = "font-size:13px;font-weight:700;margin-top:8px"; h.textContent = "Bloques (reviennent impossible tant que bloque) :"; box.appendChild(h);
+        bl.forEach(function (id) { box.appendChild(row("Spectateur " + id.slice(0, 4), [{ t: "Debloquer", f: function () { rtc.unblock(id); paint(); } }])); });
+      }
+    }
+    setInterval(paint, 3000); paint();
+  })();
