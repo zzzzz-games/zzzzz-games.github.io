@@ -67,6 +67,9 @@
     Promise.resolve(window.ZZ_SIGN ? window.ZZ_SIGN(txt) : "").then(function (sig) { m.sig = sig || ""; ch.send({ type: "broadcast", event: "mod", payload: m }); });
   }
   function sendBlocks() { mod({ a: "blocks", l: { i: Object.keys(bi), n: Object.keys(bn) } }); mod({ a: "state", l: stateL() }); }
+  /* Muet chat par identifiant spectateur (bouton dans le panneau SPECTATEURS) : le spectateur regarde toujours, ses messages n'apparaissent plus nulle part. */
+  window.ZZ_CHAT_MUTE = function (id, on) { if (!HOST || !id) return; id = String(id).slice(0, 20); if (on) bi[id] = 1; else delete bi[id]; saveBlocks(); sendBlocks(); };
+  window.ZZ_CHAT_MUTED = function (id) { return !!bi[id]; };
   function onMod(p) {
     if (!p || typeof p.a !== "string" || typeof p.ts !== "number" || Math.abs(Date.now() - p.ts) > 120000) return;
     var txt = "zz-mod:" + p.a + ":" + (m_k(p)) + ":" + (p.l ? JSON.stringify(p.l) : "") + ":" + p.ts;
@@ -86,6 +89,7 @@
   }
   function m_k(p) { return typeof p.k === "string" ? p.k : ""; }
   var me = Math.random().toString(36).slice(2, 10), seen = {}, ch = null, last = 0;
+  window.ZZ_CHAT_ID = me; /* transmis au diffuseur dans le join pour le bouton Muet chat */
   function connect() {
     if (!window.supabase) { add("", "Chat indisponible.", true); return; }
     var sb = window.supabase.createClient(URL_, KEY, { realtime: { params: { eventsPerSecond: 5 } } });
