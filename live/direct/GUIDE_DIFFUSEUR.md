@@ -52,6 +52,7 @@
 - Bouton **Alertes : OUI/NON** pour couper ces bips (le réglage est mémorisé).
 - **Alertes navigateur** (bouton dans la barre du haut) : ton navigateur te prévient même si tu es sur un autre onglet ou une autre appli quand un spectateur arrive ou part, si la santé du live passe en rouge, ou si le son se coupe plus de 10 s. Le navigateur demande ton accord au premier clic ; OUI/NON mémorisé. Sur téléphone Android (Brave, Chrome), ça marche aussi, grâce à un petit relais technique installé par la page.
 - **Bip + vibration** : quand un spectateur arrive (1 bip) ou part (2 bips), ta page émet un bip et fait vibrer ton téléphone, même si les alertes navigateur sont sur NON. Réglé par l'interrupteur **Alertes OUI/NON** du panneau GIFs (le même que pour les TIP et les GIFs, mémorisé).
+- **Anti-veille** : pendant le live, ta page demande à ton appareil de garder l'écran allumé. Si tu passes la page en arrière-plan, tu es prévenu (notification si OUI, bandeau à ton retour) : sur téléphone, une page cachée peut couper le son ou l'image, garde-la au premier plan.
 - **Bandeaux sur la page** : pendant le live, un bandeau noir apparaît en haut de ta page si ton **upload devient trop faible** (la qualité baisse alors automatiquement, c'est voulu) ou si le **quota relais gratuit du mois** approche de sa limite (environ 500 Mo, estimation faite sur ton PC). Le bandeau disparaît tout seul au bout de quelques secondes ; si les alertes navigateur sont sur OUI, elles arrivent aussi quand tu es sur un autre onglet.
 
 ## Enregistrer ton live (bouton REC)
