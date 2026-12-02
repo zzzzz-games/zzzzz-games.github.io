@@ -10,15 +10,13 @@
   function fmt(ms) { var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return (m < 10 ? "0" : "") + m + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60); }
   function build() {
     if (btn) return;
-    var bar = document.querySelector(".bar"); if (!bar) return;
+    var bar = document.getElementById("mainbar") || document.querySelector(".bar"); if (!bar) return;
     btn = document.createElement("button"); btn.id = "rec"; btn.className = "sec"; btn.textContent = "REC"; btn.style.display = "none";
     ind = document.createElement("span"); ind.style.cssText = "display:none;align-items:center;gap:7px;color:#c00;font-weight:700";
     ind.innerHTML = '<span style="width:12px;height:12px;background:#c00;display:inline-block"></span><span id="rect">0:00</span>';
     var dl = document.createElement("a"); dl.id = "recdl"; dl.className = "sec"; dl.textContent = "Telecharger la video"; dl.style.cssText = "display:none;text-decoration:none";
     dl.onclick = function () { if (!window.__recBlob) return; var a = document.createElement("a"); a.href = URL.createObjectURL(window.__recBlob.b); a.download = window.__recBlob.n; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 30000); dl.style.display = "none"; };
-    bar.insertBefore(btn, bar.children[1] ? bar.children[1] : null);
-    bar.insertBefore(ind, btn.nextSibling);
-    bar.insertBefore(dl, ind.nextSibling);
+    bar.appendChild(btn); bar.appendChild(ind); bar.appendChild(dl);
     btn.onclick = toggle;
     setInterval(function () {
       var v = document.getElementById("v"), on = !!(v && v.srcObject);
