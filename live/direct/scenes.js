@@ -10,6 +10,14 @@ window.ZZSCENES = (function () {
   var sources = {}; /* id -> {video, track} */
   var scene = "pause";
   var bgImg = null;
+  /* Filtre image applique aux sources video (ce que voient les spectateurs) :
+     "none" | "negatif" | "thermique". La scene PAUSE reste toujours normale. */
+  var fxName = "none";
+  var FX = {
+    none: "none",
+    negatif: "invert(1)",
+    thermique: "grayscale(1) sepia(1) hue-rotate(-25deg) saturate(4) contrast(1.15)"
+  };
   function setBg(dataUrl) {
     bgImg = null;
     if (!dataUrl) return;
@@ -54,17 +62,21 @@ window.ZZSCENES = (function () {
     var W = cv.width, H = cv.height, s = sources;
     var hasScreen = s.screen && s.screen.track.readyState === "live";
     var hasCam = s.cam && s.cam.track.readyState === "live";
-    if (scene === "pause" || (!hasScreen && !hasCam)) drawPause(W, H);
-    else if (scene === "cam" && hasCam) cover(s.cam.video, 0, 0, W, H);
-    else if (scene === "pip" && hasCam && hasScreen) {
-      cover(s.screen.video, 0, 0, W, H);
-      var pw = Math.round(W * 0.25), ph = Math.round(pw * 9 / 16), px = W - pw - 24, py = H - ph - 24;
-      ctx.fillStyle = "#000"; ctx.fillRect(px - 4, py - 4, pw + 8, ph + 8);
-      cover(s.cam.video, px, py, pw, ph);
-      ctx.strokeStyle = "#ff3d0a"; ctx.lineWidth = 4; ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
+    if (scene === "pause" || (!hasScreen && !hasCam)) { drawPause(W, H); }
+    else {
+      ctx.filter = FX[fxName] || "none";
+      if (scene === "cam" && hasCam) cover(s.cam.video, 0, 0, W, H);
+      else if (scene === "pip" && hasCam && hasScreen) {
+        cover(s.screen.video, 0, 0, W, H);
+        var pw = Math.round(W * 0.25), ph = Math.round(pw * 9 / 16), px = W - pw - 24, py = H - ph - 24;
+        ctx.filter = "none"; ctx.fillStyle = "#000"; ctx.fillRect(px - 4, py - 4, pw + 8, ph + 8);
+        ctx.filter = FX[fxName] || "none"; cover(s.cam.video, px, py, pw, ph);
+        ctx.filter = "none"; ctx.strokeStyle = "#ff3d0a"; ctx.lineWidth = 4; ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
+      }
+      else if (hasScreen) cover(s.screen.video, 0, 0, W, H);
+      else cover(s.cam.video, 0, 0, W, H);
+      ctx.filter = "none";
     }
-    else if (hasScreen) cover(s.screen.video, 0, 0, W, H);
-    else cover(s.cam.video, 0, 0, W, H);
     if (track.requestFrame) track.requestFrame();
   }
   /* setInterval (pas rAF) : l'onglet diffuseur est souvent en arriere-plan (Ableton devant).
@@ -76,6 +88,8 @@ window.ZZSCENES = (function () {
     setScene: function (s) { scene = s; },
     scene: function () { return scene; },
     setBg: setBg,
+    setFilter: function (f) { fxName = FX[f] ? f : "none"; },
+    filter: function () { return fxName; },
     outTrack: function () {
       if (track.readyState === "ended") { stream = cv.captureStream(0); track = stream.getVideoTracks()[0]; }
       return track;
