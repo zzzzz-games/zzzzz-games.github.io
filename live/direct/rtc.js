@@ -37,6 +37,7 @@ var ZZRTC = (function () {
     function pushCount() { var n = count(); o.onViewers(n); bc({ t: "count", n: n }); }
     function drop(id, v) {
       if (views[id] !== v) return;
+      if (window.ZZABR && v.pc) ZZABR.remove(v.pc);
       try { v.dc && v.dc.close(); } catch (e) {} try { v.pc.close(); } catch (e) {}
       delete views[id]; pushCount();
     }
@@ -74,6 +75,7 @@ var ZZRTC = (function () {
     function make(id) {
       if (views[id]) { if (!views[id].open && Date.now() - views[id].t < 12000) return; drop(id, views[id]); }
       var pc = new RTCPeerConnection(ICE), v = { pc: pc, open: false, pend: [], t: Date.now(), last: 0, cands: [], offer: null, answered: false };
+      if (window.ZZABR) ZZABR.add(pc);
       views[id] = v;
       
       pc.onnegotiationneeded = async function () {
@@ -101,7 +103,7 @@ var ZZRTC = (function () {
     }
     function onSig(m) {
       if (!m) return;
-      if (m.t === "join" && typeof m.from === "string") { if (count() < 40) make(m.from); return; }
+      if (m.t === "join" && typeof m.from === "string") { if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
@@ -131,6 +133,7 @@ var ZZRTC = (function () {
       });
     }, 4000);
     var n15 = 0; tick(function () { if (sg.status === "SUBSCRIBED" && ++n15 % 3 === 0) sg.send({ t: "hostup" }); }, 5000);
+    tick(function () { if (window.ZZABR) ZZABR.tick(); }, 2000);
     return {
       broadcast: bc, count: count,
       setVideo: function (on) {
