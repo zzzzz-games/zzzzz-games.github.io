@@ -2,6 +2,24 @@
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
   var rtc = null, stream = null, privKey = null;
+  var ck = { supa: false, cle: false, son: false };
+  var jLines = [];
+  function renderCk() {
+    var b = document.getElementById("ckbar"); if (!b) return;
+    function m(id, ok, t) { var e = document.getElementById(id); if (!e) return; e.innerHTML = '<span style="color:' + (ok ? "#0a0" : "#c00") + '">' + (ok ? "OK" : "..") + "</span> " + t; }
+    m("ck_supa", ck.supa, "Serveur de signalisation");
+    m("ck_cle", ck.cle, "Cle diffuseur (moderation)");
+    m("ck_son", ck.son, "Son detecte");
+    m("ck_up", ck.upOk, ck.upTxt || "Upload (estimation apres demarrage)");
+    var sb = document.getElementById("start");
+    if (sb) { var rdy = ck.supa && ck.cle; sb.disabled = !rdy; sb.style.opacity = rdy ? "1" : "0.5"; sb.title = rdy ? "" : "Checklist incomplete : il manque un point rouge ci-dessus."; }
+  }
+  function renderJournal() {
+    var f = (document.getElementById("jfilter").value || "").toLowerCase();
+    var j = document.getElementById("journal");
+    j.textContent = jLines.filter(function (l) { return !f || l.toLowerCase().indexOf(f) >= 0; }).slice(-300).join("");
+    j.scrollTop = j.scrollHeight;
+  }
   window.ZZ_SIGN = function (t) { return privKey ? ZZAuth.sign(privKey, t) : Promise.resolve(""); };
   var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; info.parentNode.appendChild(srv);
   function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
@@ -52,8 +70,8 @@
   function initRtc() {
     if (rtc) return;
     rtc = ZZRTC.host({
-      onState: srvState,
-      onLog: function (t) { var j = document.getElementById("journal"), d = new Date(); j.textContent += d.toTimeString().slice(0, 8) + " " + t + "\n"; j.scrollTop = j.scrollHeight; },
+      onState: function (ok, t) { srvState(ok, t); ck.supa = !!ok; renderCk(); },
+      onLog: function (t) { var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " " + t + "\n"); renderJournal(); },
       onViewers: function (n) { if (window.ZZAllo) ZZAllo.hostCount(n); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
       onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
       avatar: function () { try { return localStorage.getItem("zzAvatar") || ""; } catch (e) { return ""; } },
@@ -98,10 +116,24 @@
     var out = ZZAUDIO.outTrack(); if (!out) return;
     stream.removeTrack(at[0]); stream.addTrack(out);
   }
-  var dispStream = null;
+  var wl = null;
+  async function lockOn() { try { wl = await navigator.wakeLock.request("screen"); } catch (e) { wl = null; } }
+  function lockOff() { try { wl && wl.release(); } catch (e) {} wl = null; }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && stream && document.getElementById("stop").style.display !== "none") lockOn(); });
+  function updateUploadEst() {
+    var kbps = 0, src = "";
+    if (window.ZZABR) { var snap = ZZABR.snapshot(); if (snap && snap.viewers.length) { kbps = snap.budget / 1000; src = "mesure"; } }
+    if (!kbps && navigator.connection && navigator.connection.downlink) { kbps = navigator.connection.downlink * 1000; src = "estimation"; }
+    if (!kbps) { ck.upOk = false; ck.upTxt = "Upload : mesure dispo une fois un spectateur connecte"; }
+    else { var n = Math.max(0, Math.floor(kbps * 0.7 / 2500)); ck.upOk = n >= 1; ck.upTxt = "Upload : ~" + Math.round(kbps) + " kb/s (" + src + ") -> ~" + n + " spectateur(s) HD"; }
+    renderCk();
+  }
+  setInterval(updateUploadEst, 5000);
   document.getElementById("start").onclick = async function () {
+    if (ck.supa === false || ck.cle === false) { setStatus("Checklist incomplete : regarde les points rouges sous AVANT LE LIVE."); return; }
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
     initRtc();
+    lockOn();
     if (window.ZZSCENES && !test && stream.getVideoTracks().length) {
       dispStream = stream;
       ZZSCENES.add("screen", dispStream.getVideoTracks()[0]);
@@ -215,7 +247,7 @@
   document.getElementById("aud").onclick = function () { setAudioOnly(this.getAttribute("data-a") !== "1"); };
   function stopLive() {
     if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
-    stopMeter();
+    stopMeter(); ck.son = false; ck.upOk = false; ck.upTxt = ""; lockOff(); renderCk();
     if (window.ZZAUDIO) ZZAUDIO.close();
     var mx = document.getElementById("mixbox"); if (mx) mx.remove();
     if (dispStream) { dispStream.getTracks().forEach(function (t) { t.stop(); }); dispStream = null; }
@@ -229,7 +261,26 @@
     setStatus("Live arrete."); ai.textContent = "";
     document.getElementById("start").style.display = "inline-block"; document.getElementById("stop").style.display = "none";
   }
-  document.getElementById("stop").onclick = stopLive;
+  document.getElementById("stop").onclick = function () { if (confirm("Arreter le live ? Les spectateurs seront deconnectes.")) stopLive(); };
+  (function () {
+    var jf = document.getElementById("jfilter"), jc = document.getElementById("jcopy");
+    if (jf) jf.oninput = renderJournal;
+    if (jc) jc.onclick = function () {
+      var t = jLines.join("");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { jc.textContent = "Copie !"; setTimeout(function () { jc.textContent = "Copier le journal"; }, 1500); });
+    };
+    renderCk();
+  })();
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var live = document.getElementById("stop").style.display !== "none";
+    if (!live) return;
+    var k = e.key.toLowerCase();
+    if (k === "s") { document.getElementById("aud").click(); return; }
+    if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
+    var map = { e: "ecran", v: "pip", c: "cam", p: "pause" };
+    if (map[k]) { var b = document.querySelector('button[data-sc="' + map[k] + '"]'); if (b && !b.disabled) b.click(); }
+  });
   function sendHost() {
     var tx = document.getElementById("text"), x = tx.value.trim(), n = (document.getElementById("name").value.trim() || "ZZzzz").slice(0, 20);
     if (!x || !rtc) return; addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
@@ -238,14 +289,15 @@
   document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
   var startBtn = document.getElementById("start");
   var nk = document.getElementById("nokeys");
-  function keyProblem(t) { nk.textContent = t + " Tu peux diffuser quand meme, mais sans moderation (supprimer/bloquer)."; nk.style.display = "block"; }
+  function keyProblem(t) { nk.textContent = t + " Demarrage bloque tant que ce n'est pas corrige."; nk.style.display = "block"; }
   if (!ZZ_KEYS) { nk.style.display = "block"; initRtc(); }
   ZZAuth.localLoad().then(function (k) {
     if (k && k.priv) privKey = k.priv;
     if (!ZZ_KEYS) return;
-    if (!k || !k.priv) { keyProblem("Pas de cle de diffuseur sur ce navigateur (setup.html pas fait ici)."); initRtc(); return; }
+    if (!k || !k.priv) { ck.cle = false; renderCk(); keyProblem("Pas de cle de diffuseur sur ce navigateur (setup.html pas fait ici)."); initRtc(); return; }
     var pubs = ZZ_KEYS.pubs || (ZZ_KEYS.pub ? [ZZ_KEYS.pub] : []);
-    if (!pubs.some(function (p) { return p.x === k.pub.x && p.y === k.pub.y; })) { keyProblem("La cle de ce navigateur ne correspond pas a celle publiee (refais setup.html ici pour moderer)."); privKey = null; initRtc(); return; }
+    if (!pubs.some(function (p) { return p.x === k.pub.x && p.y === k.pub.y; })) { ck.cle = false; renderCk(); keyProblem("La cle de ce navigateur ne correspond pas a celle publiee (refais setup.html ici pour moderer)."); privKey = null; initRtc(); return; }
+    ck.cle = true; renderCk();
     initRtc();
   });
 
