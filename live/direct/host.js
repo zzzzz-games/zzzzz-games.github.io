@@ -202,6 +202,21 @@
     bar.querySelectorAll("button[data-sc]").forEach(function (b) {
       b.onclick = function () { if (!window.ZZSCENES) return; ZZSCENES.setScene(b.getAttribute("data-sc")); markSceneBtns(); };
     });
+    var fxNames = ["none", "negatif", "thermique"];
+    var fxLbl = { none: "Image : normale", negatif: "Image : NEGATIF", thermique: "Image : THERMIQUE" };
+    var fb = document.getElementById("fxbtn");
+    function paintFx() { if (!fb || !window.ZZSCENES) return; var f = ZZSCENES.filter(); fb.textContent = fxLbl[f]; fb.style.background = f === "none" ? "" : "#ff3d0a"; fb.style.color = f === "none" ? "" : "#fff"; }
+    if (fb) {
+      try { ZZSCENES.setFilter(localStorage.getItem("zzFx") || "none"); } catch (e) {}
+      paintFx();
+      fb.onclick = function () {
+        if (!window.ZZSCENES) return;
+        var i = (fxNames.indexOf(ZZSCENES.filter()) + 1) % fxNames.length;
+        ZZSCENES.setFilter(fxNames[i]);
+        try { localStorage.setItem("zzFx", fxNames[i]); } catch (e) {}
+        paintFx();
+      };
+    }
     var cb = document.getElementById("camon");
     if (cb) cb.onclick = async function () {
       if (!window.ZZSCENES) return;
