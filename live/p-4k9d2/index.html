@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ZZzzz LIVE</title>
+<link rel="icon" href="data:,">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../direct/common.css">
 <style>
@@ -58,11 +59,12 @@
     var cr = parseFloat(q.get("crop")); if (isFinite(cr)) r.setProperty("--crop", String(Math.min(0.4, Math.max(0, cr / 100))));
   })();
   /* Fond + banniere personnalises par le diffuseur (recus via le canal du live, gardes dans ce navigateur) */
-  window.ZZ_onBg = function (d) { var b = document.getElementById("bands"); if (!b) return;
+  function zzOkImg(d) { return d === "" || (typeof d === "string" && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(d) && d.length < 500000); }
+window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getElementById("bands"); if (!b) return;
     try { d ? localStorage.setItem("zzBg", d) : localStorage.removeItem("zzBg"); } catch (e) {}
     b.style.backgroundImage = d ? "url(" + d + ")" : ""; b.style.backgroundSize = "cover"; b.style.backgroundPosition = "center";
     Array.prototype.forEach.call(b.children, function (c) { c.style.display = d ? "none" : ""; }); };
-  window.ZZ_onBan = function (d) { var w = document.getElementById("who"); if (!w) return;
+  window.ZZ_onBan = function (d) { if (!zzOkImg(d)) return; var w = document.getElementById("who"); if (!w) return;
     try { d ? localStorage.setItem("zzBan", d) : localStorage.removeItem("zzBan"); } catch (e) {}
     w.style.backgroundImage = d ? "linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url(" + d + ")" : ""; w.style.backgroundSize = "cover"; w.style.backgroundPosition = "center"; };
   /* Diag qualite: ajoute ?stats=1 a l'URL pour voir resolution/debit/type de connexion */
@@ -135,17 +137,17 @@
     setInterval(chk, 1500); ["playing", "pause", "emptied", "ended"].forEach(function (e) { v.addEventListener(e, chk); }); chk();
   })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="../direct/auth.js?v=3"></script>
 <script src="../direct/keys.js?v=3"></script>
 <script src="../direct/common.js?v=3"></script>
 <script src="../direct/rtc.js?v=5"></script>
 <script>var LINKS = [{t: "Jeux", u: "https://zzzzz-games.github.io/"}];</script>
 <script src="../direct/viewer.js?v=5"></script>
-<script src="chat.js?v=3"></script>
+<script src="chat.js?v=4"></script>
 <script src="allo.js?v=3"></script>
 <script src="gkey.js?v=3"></script>
-<script src="gif.js?v=4"></script>
+<script src="gif.js?v=5"></script>
 <script src="heart.js?v=4"></script>
 </body>
 </html>
