@@ -106,9 +106,9 @@
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("addaudio").style.display = "inline-block";
     document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
-    stream.getVideoTracks()[0].onended = stopLive;
     startMeter(stream);
     rtc.setStream(stream);
+    stream.getVideoTracks()[0].onended = function () { if (!stream) return; setAudioOnly(true); ai.textContent = "ECRAN PERDU : le son continue pour les spectateurs. Pour relancer l'image : clique 'Arreter le live' puis 'DEMARRER LE LIVE' et repartage ton ecran."; ai.style.color = "#c00"; };
   };
   document.getElementById("addaudio").onclick = async function () {
     var sel = document.getElementById("adev");
