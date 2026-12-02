@@ -9,7 +9,7 @@ var ZZABR = (function () {
     { name: "Bas", w: 960, fps: 24, v: 900000, a: 96000 },
     { name: "Secours", w: 640, fps: 15, v: 400000, a: 96000 }
   ];
-  var viewers = {}, budget = 6000000, budgetInit = false;
+  var viewers = {}, budget = 6000000, budgetInit = false, capBps = 0;
   var mode = "auto", manualTier = 0, content = "balanced", stableSince = 0;
   var last = { n: 0, kbps: 0, budget: 0, tierCap: 0 };
   function tierFromBudget(n) {
@@ -61,6 +61,7 @@ var ZZABR = (function () {
       if (anyBad) { budget = Math.max(400000, Math.round(budget * 0.72)); stableSince = 0; }
       else { if (!stableSince) stableSince = now; if (now - stableSince >= 45000) { budget = Math.min(budget + 250000, minAvail != null ? minAvail : 10000000); stableSince = now; } }
       if (budget < 400000) budget = 400000;
+      if (capBps > 0 && budget > capBps) budget = capBps;
       last.kbps = total || 0; last.budget = budget;
       var cap = mode === "manual" ? manualTier : tierFromBudget(n);
       last.tierCap = cap;
@@ -86,10 +87,11 @@ var ZZABR = (function () {
     setMode: function (m) { mode = m === "manual" ? "manual" : "auto"; Object.keys(viewers).forEach(function (id) { viewers[id].tier = null; }); },
     setTier: function (i) { manualTier = Math.max(0, Math.min(TIERS.length - 1, i | 0)); },
     setContent: function (c) { content = (c === "detail" || c === "motion") ? c : "balanced"; Object.keys(viewers).forEach(function (id) { viewers[id].applied = -1; }); },
+    setCap: function (b) { capBps = (b | 0) > 0 ? (b | 0) : 0; },
     maxViewers: function () { var t = TIERS[TIERS.length - 2]; return Math.max(1, Math.min(40, Math.floor(budget * 0.8 / (t.v + t.a)))); },
     tiers: function () { return TIERS.map(function (t) { return t.name; }); },
     snapshot: function () {
-      return { budget: budget, kbps: last.kbps, tierCap: TIERS[last.tierCap] && TIERS[last.tierCap].name, mode: mode, content: content, maxViewers: this.maxViewers(),
+      return { budget: budget, kbps: last.kbps, tierCap: TIERS[last.tierCap] && TIERS[last.tierCap].name, mode: mode, content: content, cap: capBps, maxViewers: this.maxViewers(),
         viewers: Object.keys(viewers).map(function (id) { var vw = viewers[id], s = vw.last || {}; return { id: id, tier: TIERS[vw.applied] ? TIERS[vw.applied].name : "?", relay: !!vw.relay, kbps: s.kbps || 0, fps: s.fps || 0, rtt: s.rtt, lost: s.fracLost, q: s.qLimit }; }) };
     }
   };
