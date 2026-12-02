@@ -74,6 +74,9 @@
       onLog: function (t) { var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " " + t + "\n"); renderJournal(); },
       onViewers: function (n) { if (window.ZZAllo) ZZAllo.hostCount(n); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
       onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
+      onCallQ: function (q, cur) { paintAir(q, cur); },
+      onCallAudio: onCallAudio,
+      onCallAudioEnd: function () { onCallAudioEnd(); },
       avatar: function () { try { return localStorage.getItem("zzAvatar") || ""; } catch (e) { return ""; } },
       bg: function () { try { return localStorage.getItem("zzBg") || ""; } catch (e) { return ""; } },
       ban: function () { try { return localStorage.getItem("zzBan") || ""; } catch (e) { return ""; } },
@@ -152,6 +155,7 @@
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("addaudio").style.display = "inline-block";
     document.getElementById("talk").style.display = "inline-block";
+    document.getElementById("airbar").style.display = "block";
     document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
     startMeter(stream);
     rtc.setStream(stream);
@@ -251,6 +255,10 @@
     if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
     stopMeter(); ck.son = false; ck.upOk = false; ck.upTxt = ""; lockOff(); renderCk();
     talkOn = false; talkInp = null; var tb2 = document.getElementById("talk"); if (tb2) { tb2.style.display = "none"; paintTalk(); }
+    if (rtc && rtc.callCut) rtc.callCut();
+    onCallAudioEnd();
+    var ab2 = document.getElementById("airbar"); if (ab2) ab2.style.display = "none";
+    var al2 = document.getElementById("airlist"); if (al2) { al2.style.display = "none"; al2.innerHTML = ""; }
     if (window.ZZAUDIO) ZZAUDIO.close();
     var mx = document.getElementById("mixbox"); if (mx) mx.remove();
     if (dispStream) { dispStream.getTracks().forEach(function (t) { t.stop(); }); dispStream = null; }
@@ -319,6 +327,70 @@
     tb.addEventListener("touchstart", function (e) { e.preventDefault(); talkDown(); }, { passive: false });
     ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(function (ev) { tb.addEventListener(ev, talkUp); });
   })();
+  /* ---- Mode radio : file d'attente d'appels, UN intervenant a l'antenne, mixe dans le live, coupure immediate ---- */
+  var callInp = null, callAu = null, callCtx = null, callAn = null, callLvT = null, callMuted = false;
+  var airHist = []; for (var ai0 = 0; ai0 < 24; ai0++) airHist.push(0);
+  var airRaf = 0;
+  function airDraw() {
+    airRaf = requestAnimationFrame(airDraw);
+    var cv = document.getElementById("aircv"); if (!cv) return;
+    var g = cv.getContext("2d");
+    g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = callMuted ? "#777" : "#ff3d0a";
+    for (var i = 0; i < 24; i++) { var h = Math.max(2, airHist[i] * (cv.height - 2)); g.fillRect(i * 4, (cv.height - h) / 2, 3, h); }
+  }
+  function paintAir(q, cur) {
+    var bar = document.getElementById("airbar"), list = document.getElementById("airlist");
+    if (!bar || !list) return;
+    var cur2 = document.getElementById("aircur");
+    cur2.textContent = "";
+    if (cur) {
+      var cv = document.createElement("canvas"); cv.id = "aircv"; cv.width = 96; cv.height = 26; cv.style.cssText = "background:#000;vertical-align:middle;margin-right:8px";
+      var lb0 = document.createElement("span"); lb0.style.fontWeight = "700"; lb0.textContent = "A L'ANTENNE : " + cur.n;
+      var mu = document.createElement("button"); mu.className = "sec"; mu.textContent = callMuted ? "Retablir le son" : "Muet"; mu.style.cssText = "padding:4px 10px;font-size:12px;margin-left:8px";
+      mu.onclick = function () { callMuted = !callMuted; if (callInp && window.ZZAUDIO) ZZAUDIO.setMute(callInp, callMuted); if (rtc) paintAir(rtc.callState().q, rtc.callState().cur); };
+      var cu = document.createElement("button"); cu.className = "sec"; cu.textContent = "Couper l'antenne"; cu.style.cssText = "padding:4px 10px;font-size:12px;margin-left:6px;background:#c00;color:#fff;border-color:#c00";
+      cu.onclick = function () { if (rtc) rtc.callCut(); };
+      cur2.appendChild(cv); cur2.appendChild(lb0); cur2.appendChild(mu); cur2.appendChild(cu);
+      if (!airRaf) airDraw();
+    } else if (airRaf) { cancelAnimationFrame(airRaf); airRaf = 0; }
+    list.innerHTML = "";
+    if (!q.length) { list.style.display = "none"; return; }
+    list.style.display = "block";
+    var t = document.createElement("div"); t.style.cssText = "font-size:12px;color:#666;padding:2px 0"; t.textContent = "File d'attente (" + q.length + ") : choisis qui passe a l'antenne. Rien n'est audible tant que tu n'as pas accepte."; list.appendChild(t);
+    q.forEach(function (x, i) {
+      var row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid #ddd";
+      var s = document.createElement("span"); s.textContent = (i + 1) + ". " + x.n; s.style.fontWeight = "700";
+      var ac = document.createElement("button"); ac.className = "sec"; ac.textContent = "Passer a l'antenne"; ac.style.cssText = "padding:4px 10px;font-size:12px";
+      ac.onclick = function () { if (rtc) rtc.callAccept(x.id); };
+      var rf = document.createElement("button"); rf.className = "sec"; rf.textContent = "Refuser"; rf.style.cssText = "padding:4px 10px;font-size:12px";
+      rf.onclick = function () { if (rtc) rtc.callRefuse(x.id); };
+      row.appendChild(s); row.appendChild(ac); row.appendChild(rf); list.appendChild(row);
+    });
+  }
+  function onCallAudio(stream2, id, n) {
+    if (!window.ZZAUDIO || !ZZAUDIO.ready()) return;
+    callMuted = false;
+    callInp = ZZAUDIO.addSource(stream2.getAudioTracks()[0], "Antenne : " + n);
+    try { callAu = new Audio(); callAu.srcObject = stream2; callAu.play().catch(function () {}); } catch (e) {}
+    try { callCtx = new AudioContext(); callAn = callCtx.createAnalyser(); callAn.fftSize = 512; callCtx.createMediaStreamSource(stream2).connect(callAn); } catch (e) {}
+    var buf = new Float32Array(512);
+    clearInterval(callLvT);
+    callLvT = setInterval(function () {
+      if (!callAn) return;
+      callAn.getFloatTimeDomainData(buf); var s = 0; for (var i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      var lvl = Math.min(1, Math.sqrt(s / buf.length) * 6);
+      airHist.push(callMuted ? 0 : lvl); airHist.shift();
+      if (rtc) rtc.broadcast({ t: "calllvl", v: +lvl.toFixed(2) });
+    }, 125);
+  }
+  function onCallAudioEnd() {
+    clearInterval(callLvT); callLvT = null;
+    if (callInp && window.ZZAUDIO) ZZAUDIO.removeSource(callInp); callInp = null;
+    try { callAu && callAu.pause(); } catch (e) {} callAu = null;
+    try { callCtx && callCtx.close(); } catch (e) {} callCtx = null; callAn = null;
+    callMuted = false;
+  }
   function nextScene() {
     if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
     var btns = Array.prototype.slice.call(document.querySelectorAll('#scenebar button[data-sc]')).filter(function (b) { return !b.disabled; });
