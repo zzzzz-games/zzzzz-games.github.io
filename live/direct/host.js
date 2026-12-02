@@ -1,0 +1,161 @@
+  var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
+  var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
+  var test = new URLSearchParams(location.search).get("test") === "1";
+  var rtc = null, stream = null, privKey = null;
+  window.ZZ_SIGN = function (t) { return privKey ? ZZAuth.sign(privKey, t) : Promise.resolve(""); };
+  var srv = document.createElement("span"); srv.id = "srv"; srv.style.marginLeft = "10px"; info.parentNode.appendChild(srv);
+  function setStatus(t) { st.textContent = t; st.style.display = t ? "block" : "none"; }
+  function srvState(ok, t) { srv.textContent = t; srv.style.color = ok ? "#0a0" : "#c00"; }
+  (function () {
+    var img = document.getElementById("avprev"), msg = document.getElementById("avmsg"), f = document.getElementById("avfile");
+    try { var c = localStorage.getItem("zzAvatar"); if (c) img.src = c; } catch (e) {}
+    document.getElementById("avbtn").onclick = function () { f.click(); };
+  (function () {
+    var f = document.getElementById("bgfile"), msg = document.getElementById("bgmsg"), kind = "bg";
+    document.getElementById("bgbtn").onclick = function () { f.value = ""; f.click(); };
+    document.getElementById("bgdef").onclick = function () {
+      try { localStorage.removeItem("zzBg"); localStorage.removeItem("zzBan"); } catch (e) {}
+      if (rtc) { rtc.broadcast({ t: "bg", d: "" }); rtc.broadcast({ t: "ban", d: "" }); }
+      msg.textContent = "Fond et banniere par defaut restaures.";
+    };
+    f.onchange = function () {
+      var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var max = kind === "ban" ? 1600 : 1920, s = Math.min(1, max / im.width);
+        var cv = document.createElement("canvas"); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+        var q = 0.8, d = cv.toDataURL("image/jpeg", q); while (d.length > 400000 && q > 0.3) { q -= 0.1; d = cv.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(u);
+        try { localStorage.setItem("zzBg", d); localStorage.setItem("zzBan", d); } catch (e) { msg.textContent = "Image trop lourde pour ce navigateur."; return; }
+        if (rtc) { rtc.broadcast({ t: "bg", d: d }); rtc.broadcast({ t: "ban", d: d }); }
+        msg.textContent = "Image appliquee chez les spectateurs (" + Math.round(d.length / 1024) + " Ko).";
+      };
+      im.onerror = function () { msg.textContent = "Image illisible, essaie un JPG ou PNG."; };
+      im.src = u;
+    };
+  })();
+    f.onchange = function () {
+      var file = f.files && f.files[0]; if (!file) return; var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var cv = document.createElement("canvas"); cv.width = cv.height = 256; var g = cv.getContext("2d"), s = Math.min(im.width, im.height);
+        g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 256, 256);
+        var q = 0.85, d = cv.toDataURL("image/jpeg", q); while (d.length > 45000 && q > 0.3) { q -= 0.1; d = cv.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(u); try { localStorage.setItem("zzAvatar", d); } catch (e) {}
+        img.src = d; msg.textContent = "Avatar enregistre sur cet ordinateur et envoye aux spectateurs."; if (rtc) rtc.broadcast({ t: "avatar", d: d });
+      };
+      im.onerror = function () { msg.textContent = "Image illisible, essaie un JPG ou PNG."; };
+      im.src = u;
+    };
+  })();
+  function initRtc() {
+    if (rtc) return;
+    rtc = ZZRTC.host({
+      onState: srvState,
+      onLog: function (t) { var j = document.getElementById("journal"), d = new Date(); j.textContent += d.toTimeString().slice(0, 8) + " " + t + "\n"; j.scrollTop = j.scrollHeight; },
+      onViewers: function (n) { if (window.ZZAllo) ZZAllo.hostCount(n); info.textContent = n + (n > 1 ? " spectateurs" : " spectateur"); },
+      onChat: function (n, x) { addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x }); },
+      avatar: function () { try { return localStorage.getItem("zzAvatar") || ""; } catch (e) { return ""; } },
+      bg: function () { try { return localStorage.getItem("zzBg") || ""; } catch (e) { return ""; } },
+      ban: function () { try { return localStorage.getItem("zzBan") || ""; } catch (e) { return ""; } },
+      sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
+    });
+    if (!stream) setStatus("Pret. Clique sur DEMARRER LE LIVE.");
+  }
+  async function getStream() {
+    if (test) {
+      var cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; var g = cv.getContext("2d"), t0 = 0;
+      setInterval(function () { t0++; g.fillStyle = "#222"; g.fillRect(0, 0, 640, 360); g.fillStyle = "#0f0"; g.font = "40px monospace"; g.fillText("TEST " + t0, 40 + (t0 % 400), 180); }, 100);
+      var s = cv.captureStream(10), ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination();
+      o.connect(d); o.start(); s.addTrack(d.stream.getAudioTracks()[0]); return s;
+    }
+    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  }
+  document.getElementById("start").onclick = async function () {
+    try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
+    initRtc();
+    v.srcObject = stream; setStatus("");
+    var hasAudio = stream.getAudioTracks().length > 0;
+    ai.textContent = hasAudio ? "Son capture : OK" : "AUCUN SON CAPTE. Cause probable : dans la fenetre de partage, il faut cliquer sur l'onglet 'Ecran entier' (pas 'Fenetre') puis cocher 'Partager aussi l'audio du systeme' en bas, avant de cliquer Partager. Clique 'Arreter le live' et recommence. Sinon utilise le bouton 'Ajouter une entree audio' ci-dessous.";
+    ai.style.color = hasAudio ? "#0a0" : "#c00";
+    document.getElementById("addaudio").style.display = "inline-block";
+    document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
+    stream.getVideoTracks()[0].onended = stopLive;
+    startMeter(stream);
+    rtc.setStream(stream);
+  };
+  document.getElementById("addaudio").onclick = async function () {
+    var sel = document.getElementById("adev");
+    try {
+      if (sel.style.display === "none") {
+        var t0 = await navigator.mediaDevices.getUserMedia({ audio: true }); t0.getTracks().forEach(function (t) { t.stop(); });
+        var devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === "audioinput"; });
+        sel.innerHTML = devs.map(function (d) { return '<option value="' + d.deviceId + '">' + (d.label || "Entree") + '</option>'; }).join("");
+        sel.style.display = "inline-block"; this.textContent = "Utiliser cette entree"; return;
+      }
+      var a = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: sel.value }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (!stream) { setStatus("Demarre d'abord le partage d'ecran."); return; }
+      stream.getAudioTracks().forEach(function (t) { stream.removeTrack(t); });
+      stream.addTrack(a.getAudioTracks()[0]);
+      ai.textContent = "Son : entree audio ajoutee"; ai.style.color = "#0a0"; startMeter(stream);
+      rtc.setStream(null); rtc.setStream(stream);
+    } catch (e) { ai.textContent = "Entree audio refusee ou introuvable."; ai.style.color = "#c00"; }
+  };
+  var meterT = null, meterCtx = null;
+  function startMeter(s) {
+    stopMeter();
+    if (!s.getAudioTracks().length) return;
+    try {
+      meterCtx = new AudioContext(); var an = meterCtx.createAnalyser(); an.fftSize = 1024;
+      meterCtx.createMediaStreamSource(new MediaStream([s.getAudioTracks()[0]])).connect(an);
+      var buf = new Float32Array(an.fftSize), quiet = 0, lvl = document.createElement("span"); lvl.id = "lvl"; lvl.style.marginLeft = "12px"; ai.appendChild(lvl);
+      meterT = setInterval(function () {
+        an.getFloatTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        var rms = Math.sqrt(sum / buf.length), n = Math.min(10, Math.round(rms * 40));
+        lvl.textContent = "Niveau : " + "|".repeat(n) + ".".repeat(10 - n);
+        if (rms < 0.002) quiet++; else quiet = 0;
+        if (quiet > 20) { lvl.textContent += "  SILENCE : lance la lecture dans Ableton. Si tu entends bien dans le casque mais que ce message reste, Ableton est en pilote ASIO (Windows ne peut pas le capter) : Ableton > Preferences > Audio > Type de pilote = MME/DirectSound (ou WASAPI), sortie = ta sortie Windows par defaut"; lvl.style.color = "#c00"; } else lvl.style.color = "#0a0";
+      }, 300);
+    } catch (e) {}
+  }
+  function stopMeter() { if (meterT) clearInterval(meterT); meterT = null; try { meterCtx && meterCtx.close(); } catch (e) {} meterCtx = null; }
+  function setAudioOnly(a) {
+    var b = document.getElementById("aud"); if (rtc) rtc.setVideo(!a);
+    b.textContent = a ? "Remettre l'ecran" : "Son seul (couper l'image)"; b.setAttribute("data-a", a ? "1" : "0"); v.style.opacity = a ? "0.25" : "1";
+    if (a) setStatus("MODE SON SEUL : les spectateurs entendent le son, l'image n'est plus envoyee."); else setStatus("");
+  }
+  document.getElementById("aud").onclick = function () { setAudioOnly(this.getAttribute("data-a") !== "1"); };
+  function stopLive() {
+    if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
+    stopMeter();
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    if (rtc) rtc.setStream(null);
+    stream = null; v.srcObject = null;
+    setStatus("Live arrete."); ai.textContent = "";
+    document.getElementById("start").style.display = "inline-block"; document.getElementById("stop").style.display = "none";
+  }
+  document.getElementById("stop").onclick = stopLive;
+  function sendHost() {
+    var tx = document.getElementById("text"), x = tx.value.trim(), n = (document.getElementById("name").value.trim() || "ZZzzz").slice(0, 20);
+    if (!x || !rtc) return; addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
+  }
+  document.getElementById("go").onclick = sendHost;
+  document.getElementById("text").onkeydown = function (e) { if (e.key === "Enter") sendHost(); };
+  var startBtn = document.getElementById("start");
+  var nk = document.getElementById("nokeys");
+  function keyProblem(t) { nk.textContent = t + " Tu peux diffuser quand meme, mais sans moderation (supprimer/bloquer)."; nk.style.display = "block"; }
+  if (!ZZ_KEYS) { nk.style.display = "block"; initRtc(); }
+  ZZAuth.localLoad().then(function (k) {
+    if (k && k.priv) privKey = k.priv;
+    if (!ZZ_KEYS) return;
+    if (!k || !k.priv) { keyProblem("Pas de cle de diffuseur sur ce navigateur (setup.html pas fait ici)."); initRtc(); return; }
+    var pubs = ZZ_KEYS.pubs || (ZZ_KEYS.pub ? [ZZ_KEYS.pub] : []);
+    if (!pubs.some(function (p) { return p.x === k.pub.x && p.y === k.pub.y; })) { keyProblem("La cle de ce navigateur ne correspond pas a celle publiee (refais setup.html ici pour moderer)."); privKey = null; initRtc(); return; }
+    initRtc();
+  });
+
+  (function () { var bs = document.getElementById("bigstate");
+    setInterval(function () {
+      var live = document.getElementById("stop").style.display !== "none";
+      bs.textContent = live ? "EN DIRECT" : "HORS LIGNE"; bs.className = live ? "live" : "";
+    }, 500);
+  })();
