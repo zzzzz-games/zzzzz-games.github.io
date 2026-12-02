@@ -10,7 +10,7 @@ var ZZABR = (function () {
     { name: "Secours", w: 640, fps: 15, v: 400000, a: 96000 }
   ];
   var viewers = {}, budget = 6000000, budgetInit = false;
-  var mode = "auto", manualTier = 0, content = "balanced";
+  var mode = "auto", manualTier = 0, content = "balanced", stableSince = 0;
   var last = { n: 0, kbps: 0, budget: 0, tierCap: 0 };
   function tierFromBudget(n) {
     if (n < 1) n = 1;
@@ -46,18 +46,21 @@ var ZZABR = (function () {
         if (s) {
           vw.last = s; total += s.kbps; vw.relay = s.relay;
           if (!s.relay && s.avail) minAvail = (minAvail == null) ? s.avail : Math.min(minAvail, s.avail);
-          var healthBad = (s.fracLost != null && s.fracLost > 0.08) || s.qLimit === "bandwidth";
+          if (s.rtt != null) vw.rttBase = (vw.rttBase == null) ? s.rtt : Math.min(vw.rttBase, s.rtt);
+          var healthBad = (s.fracLost != null && s.fracLost > 0.035) || s.qLimit === "bandwidth" || s.qLimit === "cpu" || (s.rtt != null && vw.rttBase != null && s.rtt > vw.rttBase * 1.6);
+          vw.badNow = !!healthBad;
           if (healthBad) { vw.bad = (vw.bad || 0) + 1; vw.good = 0; } else { vw.good = (vw.good || 0) + 1; vw.bad = 0; }
         }
         if (done === ids.length) finish(ids, minAvail, total);
       });
     });
     function finish(ids, minAvail, total) {
-      if (minAvail != null) {
-        budget = budgetInit ? Math.round(budget * 0.7 + minAvail * 0.3) : minAvail;
-        budgetInit = true;
-        if (budget < 1200000) budget = 1200000;
-      }
+      var now = Date.now(), anyBad = false;
+      ids.forEach(function (id) { var vw = viewers[id]; if (vw && vw.badNow) anyBad = true; });
+      if (minAvail != null && !budgetInit) { budget = minAvail; budgetInit = true; }
+      if (anyBad) { budget = Math.max(400000, Math.round(budget * 0.72)); stableSince = 0; }
+      else { if (!stableSince) stableSince = now; if (now - stableSince >= 45000) { budget = Math.min(budget + 250000, minAvail != null ? minAvail : 10000000); stableSince = now; } }
+      if (budget < 400000) budget = 400000;
       last.kbps = total || 0; last.budget = budget;
       var cap = mode === "manual" ? manualTier : tierFromBudget(n);
       last.tierCap = cap;
