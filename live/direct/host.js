@@ -450,6 +450,40 @@
     if (/[?&]test=1/.test(location.search)) window.__zzCheckSnap = checkSnap;
   })();
 
+  /* ---------- anti-veille : ecran allume pendant le live + avertissement si la page passe en arriere-plan ---------- */
+  (function () {
+    var lock = null, wasLive = false, hiddenDuring = false;
+    function liveOn() { return document.getElementById("stop").style.display !== "none"; }
+    function jLine(t) { var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " " + t + "\n"); renderJournal(); }
+    function ask() {
+      if (!("wakeLock" in navigator)) return;
+      navigator.wakeLock.request("screen").then(function (l) {
+        if (lock) return;
+        lock = l;
+        jLine("Anti-veille active : l'ecran reste allume pendant le live.");
+        l.addEventListener("release", function () { lock = null; });
+      }).catch(function () {});
+    }
+    function drop() { if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
+    setInterval(function () {
+      var live = liveOn();
+      if (live && !wasLive) { hiddenDuring = false; ask(); }
+      if (!live && wasLive) drop();
+      wasLive = live;
+    }, 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!liveOn()) return;
+      if (document.hidden) {
+        hiddenDuring = true;
+        if (window.ZZ_NOTIFY) ZZ_NOTIFY("Page en arriere-plan", "Sur telephone, le live peut se couper quand la page est cachee. Reviens sur la page du live.");
+      } else if (hiddenDuring) {
+        hiddenDuring = false;
+        if (window.ZZTOAST) ZZTOAST("La page est passee en arriere-plan pendant le live : sur telephone, ca peut couper le son ou l'image. Garde la page au premier plan.", true);
+        ask(); // le systeme libere l'anti-veille quand la page se cache : on le redemande au retour
+      }
+    });
+  })();
+
   /* ---------- panneau QUALITE : mode auto/manuel, palier, type de contenu ---------- */
   (function () {
     var qm = document.getElementById("qmode"), qt = document.getElementById("qtier"), qc = document.getElementById("qcontent"), qcur = document.getElementById("qcur");
