@@ -127,7 +127,7 @@
       ban: function () { try { return localStorage.getItem("zzBan") || ""; } catch (e) { return ""; } },
       sign: function (text) { return privKey ? ZZAuth.sign(privKey, text) : Promise.resolve(""); }
     });
-    if (!stream) setStatus("Pret. Clique sur 'Partager mon ecran + le son'.");
+    if (!stream) setStatus("Pret. Clique sur DEMARRER LE LIVE.");
   }
   async function getStream() {
     if (test) {
