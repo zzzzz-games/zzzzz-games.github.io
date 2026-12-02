@@ -272,12 +272,35 @@
     };
     renderCk();
   })();
+  /* ---------- raccourcis clavier : D demarrer/arreter (avec confirmation), S son seul, M micro, N scene suivante, E/V/C/P scenes ---------- */
+  var micOn = true;
+  function toggleMic() {
+    if (!stream) return;
+    micOn = !micOn;
+    stream.getAudioTracks().forEach(function (t) { t.enabled = micOn; });
+    var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " Micro " + (micOn ? "retabli." : "coupe : les spectateurs n'entendent plus rien (touche M pour retablir).") + "\n"); renderJournal();
+    if (window.ZZTOAST) ZZTOAST(micOn ? "Micro retabli." : "Micro coupe : les spectateurs n'entendent plus rien (touche M pour retablir).", !micOn);
+  }
+  function nextScene() {
+    if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
+    var btns = Array.prototype.slice.call(document.querySelectorAll('#scenebar button[data-sc]')).filter(function (b) { return !b.disabled; });
+    if (btns.length < 2) return;
+    var cur = window.ZZSCENES.scene ? window.ZZSCENES.scene() : null;
+    var i = btns.map(function (b) { return b.getAttribute("data-sc"); }).indexOf(cur);
+    btns[(i + 1) % btns.length].click();
+  }
   document.addEventListener("keydown", function (e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     var live = document.getElementById("stop").style.display !== "none";
-    if (!live) return;
     var k = e.key.toLowerCase();
+    if (!live) {
+      if (k === "d") { var sb = document.getElementById("start"); if (sb && sb.style.display !== "none" && !sb.disabled) sb.click(); }
+      return;
+    }
+    if (k === "d") { document.getElementById("stop").click(); return; }
     if (k === "s") { document.getElementById("aud").click(); return; }
+    if (k === "m") { toggleMic(); return; }
+    if (k === "n") { nextScene(); return; }
     if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
     var map = { e: "ecran", v: "pip", c: "cam", p: "pause" };
     if (map[k]) { var b = document.querySelector('button[data-sc="' + map[k] + '"]'); if (b && !b.disabled) b.click(); }
@@ -486,8 +509,17 @@
 
   /* ---------- panneau QUALITE : mode auto/manuel, palier, type de contenu ---------- */
   (function () {
-    var qm = document.getElementById("qmode"), qt = document.getElementById("qtier"), qc = document.getElementById("qcontent"), qcur = document.getElementById("qcur");
+    var qm = document.getElementById("qmode"), qt = document.getElementById("qtier"), qc = document.getElementById("qcontent"), qcur = document.getElementById("qcur"), qcap = document.getElementById("qcap");
     if (!qm || !qt || !qc || !qcur || !window.ZZABR) return;
+    if (qcap) {
+      try { qcap.value = localStorage.getItem("zzQCap") || "0"; } catch (e) {}
+      ZZABR.setCap(parseInt(qcap.value, 10) || 0);
+      qcap.onchange = function () {
+        var b = parseInt(qcap.value, 10) || 0; ZZABR.setCap(b);
+        try { localStorage.setItem("zzQCap", String(b)); } catch (e) {}
+        jLine(b ? "Qualite : plafond de debit regle a " + (b / 1000000) + " Mb/s (ta connexion garde de la marge)." : "Qualite : plafond de debit automatique.");
+      };
+    }
     function jLine(t) { var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " " + t + "\n"); renderJournal(); }
     var savedTier = 0;
     try { qm.value = localStorage.getItem("zzQMode") || "auto"; } catch (e) {}
