@@ -53,6 +53,7 @@
   </div>
   <div class="bar"><span class="lbl">PERSONNALISER</span><img id="avprev" alt=""><button id="avbtn" class="sec">Choisir mon avatar</button><input type="file" id="avfile" accept="image/*" style="display:none"><span id="avmsg"></span></div>
   <div class="bar"><span class="lbl">FOND</span><button id="bgbtn" class="sec">Changer l'image de fond</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg"></span></div>
+  <div class="bar" id="scenebar" style="display:none"><span class="lbl">SCENE</span><button data-sc="ecran" class="sec">Ecran</button><button data-sc="pip" class="sec">Ecran + cam (coin)</button><button data-sc="cam" class="sec">Cam seule</button><button data-sc="pause" class="sec">Pause</button><button id="camon" class="sec">Activer la camera</button></div>
   <div class="bar" id="audiobar"><span class="lbl">SON</span><select id="adev" style="display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio</button><span id="audioinfo"></span></div>
   <div id="journal"></div>
   <div class="chat" style="display:none">
@@ -68,8 +69,9 @@
 <script src="../stats.js?v=1"></script>
 <script src="../abr.js?v=2"></script>
 <script src="../audio.js?v=1"></script>
+<script src="../scenes.js?v=1"></script>
 <script src="../hud.js?v=1"></script>
-<script src="../host.js?v=3"></script>
+<script src="../host.js?v=4"></script>
 <script>window.ZZ_CHAT_HOST = true;</script>
 <script src="../../p-4k9d2/chat.js?v=4"></script>
 <script src="../../p-4k9d2/allo.js?v=3"></script>
