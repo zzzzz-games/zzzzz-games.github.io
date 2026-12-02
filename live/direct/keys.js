@@ -1,2 +1,2 @@
 // Cles PUBLIQUES du diffuseur (verification seulement). Aucune cle privee ici. Plusieurs cles possibles: telephone, PC...
-var ZZ_KEYS = { pubs: [ {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"NPLLspW_jPSAoXGWUn7_O5MXcz-WQEpqYxMGCMsOF9g","y":"VuCv7bNTTKMTS90a7-mGIDYwSqrlznUcTYI6NBJfn3I"} ] };
+var ZZ_KEYS = { pubs: [ {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"NPLLspW_jPSAoXGWUn7_O5MXcz-WQEpqYxMGCMsOF9g","y":"VuCv7bNTTKMTS90a7-mGIDYwSqrlznUcTYI6NBJfn3I"}, {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"IdoiEfxDzTq15PyfRGgcnKw7K-2J6Fr8pycBJPG_QJ4","y":"3-hYv8eb1eEVQS0ePmNG8lArIFikHSL-pFHTYETfDeI"} ] };
