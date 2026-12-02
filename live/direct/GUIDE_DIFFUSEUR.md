@@ -15,7 +15,9 @@
 3. Vérifie "Son capturé : OK" et que le niveau bouge. Si "AUCUN SON" : Ableton > Préférences > Audio > pilote **MME/DirectSound** (ou WASAPI), sortie = ta sortie Windows par défaut.
 
 ## Pendant le live
-- **Scènes** : Ecran / Ecran+cam (coin) / Cam seule / Pause. Boutons ou touches **E, V, C, P**. Touche **S** = son seul.
+- **Scènes** : Ecran / Ecran+cam (coin) / Cam seule / Pause. Boutons ou touches **E, V, C, P**. Touche **S** = son seul. Touche **N** = scène suivante.
+- **Raccourcis** : **D** = démarrer le live (ou l'arrêter, avec confirmation comme le bouton), **M** = couper/rétablir le micro (les spectateurs n'entendent plus rien, l'image continue), **S** = son seul, **N** = scène suivante, **E/V/C/P** = choisir la scène.
+- **Plafond de débit** (panneau QUALITÉ) : par défaut Auto. Choisis une valeur (ex. 2,5 Mb/s) pour garder volontairement de la marge sur ta connexion ; la qualité s'adapte dans cette limite. Réglage mémorisé.
 - **Pause** : les spectateurs voient "ZZzzz - PAUSE CA REVIENT", le son continue.
 - Changer de scène ne coupe jamais le flux des spectateurs.
 - **Arrêter le live** demande une confirmation.
