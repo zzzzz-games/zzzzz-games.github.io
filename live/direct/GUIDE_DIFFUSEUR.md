@@ -22,9 +22,37 @@
 - L'écran de ton PC ne se mettra pas en veille pendant le live.
 - **Journal** : filtre (tape un mot, ex. "spectateur") et bouton **Copier le journal** pour coller le déroulé.
 
+## Santé du live (tableau de bord)
+- **Santé live** : score sur 100, doit rester au-dessus de 80. Vert = bon, orange = attention, rouge = problème.
+- Courbes sur 60 s : vert = débit envoyé, rouge = délai (RTT).
+- La ligne de détails se met à jour chaque seconde : **débit envoyé**, **FPS envoyés**, **perte de paquets**, **pire RTT**, **CPU limité**, **upload disponible**, **spectateurs direct / relais**. Une valeur passe en rouge quand elle dépasse son seuil.
+
+## Spectateurs (panneau SPECTATEURS)
+- Tu vois chaque spectateur : qualité reçue, débit, délai, pertes, connexion directe ou relais.
+- **Retirer** : déconnecte la personne (elle peut revenir).
+- **Bloquer** : elle ne peut plus revenir tant que tu ne la débloques pas. Elle voit "Tu as été retiré de ce live par le diffuseur."
+- Les bloqués sont listés en bas du panneau, bouton **Débloquer** pour les réadmettre. La liste est gardée dans ton navigateur.
+
+## Chat (modération)
+- **Épingler** : garde un message en haut du chat pour tout le monde (ex. le lien de don).
+- **Mode lent** : NON / 10 s / 30 s entre deux messages d'un même spectateur.
+- **Mots interdits** : une liste de mots (séparés par des virgules) dont les messages sont bloqués.
+- Ces réglages sont mémorisés dans ton navigateur et renvoyés aux spectateurs automatiquement.
+
+## Alertes
+- Quand un spectateur clique **TIP** (don) ou envoie un **GIF**, tu entends un bip et un bandeau s'affiche sur ta page.
+- Bouton **Alertes : OUI/NON** pour couper ces bips (le réglage est mémorisé).
+
+## Enregistrer ton live (bouton REC)
+- **REC** enregistre écran + son sur ton PC. Rien n'est envoyé ailleurs.
+- Pendant l'enregistrement : durée et **taille du fichier** affichées.
+- Réglages à côté du bouton (mémorisés) : **Format** Auto/MP4/WebM (Auto conseillé, YouTube accepte les deux) et **Qualité** Haute/Moyenne/Basse.
+- Si ton disque est presque plein, un avertissement rouge **Espace disque faible** s'affiche.
+- Sur Chrome/Edge, on te propose d'abord où sauvegarder : le fichier est écrit directement sur le disque. Sinon, clique **Telecharger la video** à la fin.
+
 ## Si ça saccade chez les spectateurs
 - Regarde **Santé live** (doit rester au-dessus de 80) et les courbes (vert = débit, rouge = délai).
-- Si un spectateur est en "relais TURN, débit réduit" : normal, c'est son réseau.
+- Si un spectateur est en "relais" : normal, c'est son réseau, sa qualité est réduite automatiquement.
 - Si ça saccade pour tout le monde : ferme ce qui upload sur ta connexion (cloud, téléchargements), passe en **Son seul** (touche S) le temps que ça revienne.
 
 ## Spectateurs et upload (ordre de grandeur)
