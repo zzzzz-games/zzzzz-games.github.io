@@ -4,6 +4,8 @@ Les versions sont marquées par des tags de release. Le tag `v-stable` est conse
 
 ## Série de robustesse et tableau de bord (décembre 2026)
 
+- **v-avant-lot16 / lot 16** : documents de livraison : CHANGELOG.md, TESTS.md (checklist qualité remplie honnêtement), KNOWN_ISSUES.md (limites connues).
+- **v-avant-lot17 / lot 17** : panneau QUALITÉ côté diffuseur : mode Auto (recommandé) ou Manuel avec choix du palier, type de contenu (Équilibre, Mouvement, Netteté), palier appliqué affiché en direct. Réglages conservés d'une fois sur l'autre.
 - **v-avant-lot15 / lot 15** : le panneau SPECTATEURS affiche ce que chaque spectateur reçoit vraiment (images par seconde, perte, gigue), envoyé par le spectateur toutes les 6 secondes. Permet de distinguer un problème côté diffuseur d'un problème côté spectateur.
 - **v-avant-lot14 / lot 14** : indicateur de qualité côté spectateur (coin bas gauche) : images par seconde reçues, perte, gigue. Rouge si la perte dépasse 3,5 % ou moins de 12 images/s.
 - **v-avant-lot13 / lot 13** : anti-tempête de reconnexion (délai aléatoire 0 à 3 s avant chaque retour, premier essai immédiat). Un spectateur bloqué est informé par la signalisation et ne tente plus de revenir.
