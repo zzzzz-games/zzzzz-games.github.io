@@ -37,3 +37,15 @@
 
 Au-delà : utilise le mode YouTube (lien séparé), le P2P ne tiendra pas.
 Partage le lien spectateur seulement aux personnes invitées.
+
+## Test de 2h (répétition tranquille avant un vrai live)
+1. Fais la checklist AVANT LE LIVE (tout vert), démarre comme d'habitude.
+2. Ouvre le lien spectateur sur 2-3 appareils : ton téléphone en wifi, un téléphone en 4G, un autre PC si possible.
+3. Lance ta musique et laisse tourner. Change de scène de temps en temps (E, V, C, P).
+4. Toutes les 15-20 min, jette un oeil :
+   - **Santé live** au-dessus de 80
+   - le niveau son bouge
+   - le journal ne répète pas de ligne rouge
+5. Si ça saccade quelque part : touche **S** (son seul) le temps que ça revienne.
+6. À la fin : bouton **Copier le journal**, colle-le quelque part et garde-le.
+Si tout tient 2h, tu es prêt.
