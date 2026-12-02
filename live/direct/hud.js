@@ -1,7 +1,8 @@
 /* ZZHUD : tableau de bord du diffuseur. Tout est calculé localement, rien n'est envoyé à un tiers.
-   Score de santé 0-100, mini-courbes 60 s (débit total + pire RTT), checklist pré-live automatique. */
+   Score de santé 0-100, mini-courbes 60 s (débit total + pire RTT), métriques en direct
+   (débit, fps, perte, RTT, CPU limité, upload dispo, spectateurs direct/relais), checklist pré-live. */
 var ZZHUD = (function () {
-  var box = null, scoreEl = null, cv = null, listEl = null, samples = [], MAXS = 30;
+  var box = null, scoreEl = null, cv = null, metEl = null, listEl = null, samples = [], MAXS = 60;
   function el(t, c, parent) { var e = document.createElement(t); if (c) e.className = c; if (parent) parent.appendChild(e); return e; }
   function ensure() {
     if (box || !document.getElementById("audiobar")) return;
@@ -10,18 +11,28 @@ var ZZHUD = (function () {
     var top = el("div", "", box);
     scoreEl = el("b", "", top); scoreEl.style.cssText = "font-size:16px;margin-right:10px";
     cv = el("canvas", "", top); cv.width = 240; cv.height = 36; cv.style.cssText = "vertical-align:middle;border:1px solid #ccc";
+    metEl = el("div", "", box); metEl.style.cssText = "margin-top:4px;line-height:1.5";
     listEl = el("div", "", box); listEl.style.cssText = "margin-top:4px;line-height:1.5";
-    setInterval(update, 2000);
+    setInterval(update, 1000);
   }
   function check(name, ok) { return '<span style="color:' + (ok ? "#0a0" : "#c00") + '">' + (ok ? "OK" : "..") + "</span> " + name; }
+  function metric(name, val, ok) { return '<span style="color:' + (ok ? "#111" : "#c00") + '">' + name + " : <b>" + val + "</b></span>"; }
   function update() {
     var snap = window.ZZABR ? ZZABR.snapshot() : null;
     var v = document.getElementById("v"), lvl = document.getElementById("lvl");
     var audioOn = v && v.srcObject && v.srcObject.getAudioTracks().some(function (t) { return t.readyState === "live"; });
     var moving = lvl && lvl.textContent.replace(/[^|]/g, "").length > 0;
-    var score = 100, worstRtt = 0, anyBad = false, anyRelay = false;
+    var score = 100, worstRtt = 0, worstLost = 0, anyBad = false, anyRelay = false, anyCpu = false;
+    var nDirect = 0, nRelay = 0, fpsSum = 0, fpsN = 0;
     if (snap) {
-      snap.viewers.forEach(function (vw) { if (vw.rtt != null && vw.rtt > worstRtt) worstRtt = vw.rtt; if (vw.lost > 0.035 || vw.q === "bandwidth" || vw.q === "cpu") anyBad = true; if (vw.relay) anyRelay = true; });
+      snap.viewers.forEach(function (vw) {
+        if (vw.rtt != null && vw.rtt > worstRtt) worstRtt = vw.rtt;
+        if (vw.lost != null && vw.lost > worstLost) worstLost = vw.lost;
+        if (vw.fps) { fpsSum += vw.fps; fpsN++; }
+        if (vw.lost > 0.035 || vw.q === "bandwidth" || vw.q === "cpu") anyBad = true;
+        if (vw.q === "cpu") anyCpu = true;
+        if (vw.relay) { anyRelay = true; nRelay++; } else nDirect++;
+      });
       if (anyBad) score -= 30; if (anyRelay) score -= 10;
       if (snap.budget < 1500000) score -= 20;
     }
@@ -36,6 +47,16 @@ var ZZHUD = (function () {
     samples.forEach(function (s, i) { var x = i * (cv.width / MAXS), y = cv.height - (s.k / maxK) * (cv.height - 4) - 2; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
     c.strokeStyle = "#c00"; c.beginPath();
     samples.forEach(function (s, i) { var x = i * (cv.width / MAXS), y = cv.height - Math.min(s.r, 1000) / 1000 * (cv.height - 4) - 2; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+    var fpsAvg = fpsN ? Math.round(fpsSum / fpsN) : 0;
+    metEl.innerHTML = [
+      metric("Debit envoye", (snap ? snap.kbps : 0) + " kb/s", true),
+      metric("FPS envoyes", fpsAvg, fpsAvg >= 15 || !snap || !snap.viewers.length),
+      metric("Perte paquets", (worstLost * 100).toFixed(1) + " %", worstLost <= 0.035),
+      metric("Pire RTT", Math.round(worstRtt) + " ms", worstRtt <= 400),
+      metric("CPU limite", anyCpu ? "OUI" : "non", !anyCpu),
+      metric("Upload dispo", (snap ? Math.round(snap.budget / 1000) : "?") + " kb/s", !snap || snap.budget >= 1500000),
+      metric("Spectateurs", nDirect + " direct / " + nRelay + " relais", true)
+    ].join(" &middot; ");
     var live = v && v.srcObject;
     listEl.innerHTML = [
       check("Ecran partage", !!live),
