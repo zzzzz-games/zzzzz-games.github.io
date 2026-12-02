@@ -28,16 +28,18 @@
   function rng(str) { var h = 1779033703 ^ str.length; for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } var a = h >>> 0;
     return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function killSprite(k) { var s = sprites[k]; if (!s) return; if (held === s) held = null; if (s.el.parentNode) s.el.parentNode.removeChild(s.el); delete sprites[k]; order = order.filter(function (x) { return x !== k; }); }
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function spawn(k, g, owner) {
     if (HOST || !ID_RE.test(g) || sprites[k]) return; mkLayer();
     while (order.length >= MAXS) killSprite(order[0]);
     var el = document.createElement("img"); el.alt = ""; el.draggable = false; el.referrerPolicy = "no-referrer"; el.decoding = "async";
     el.style.cssText = "position:absolute;left:0;top:0;max-width:" + SIZE + "px;max-height:" + SIZE + "px;width:auto;height:auto;object-fit:contain;will-change:transform;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none";
     el.src = "https://media.giphy.com/media/" + g + "/100w.gif";
-    var r = rng(k), e = Math.floor(r() * 4), sp = 35 + r() * 45, f = r(), u = e === 0 ? 0 : e === 1 ? 1 : f, v = e === 2 ? 0 : e === 3 ? 1 : f;
+    var r = rng(k), e = Math.floor(r() * 4), sp = RM ? 0 : 35 + r() * 45, f = r(), u = e === 0 ? 0 : e === 1 ? 1 : f, v = e === 2 ? 0 : e === 3 ? 1 : f;
+    if (RM) { u = .5; v = .5; }
     var tx = .5 + (r() - .5) * .66, ty = .5 + (r() - .5) * .66, ang = Math.atan2(ty - v, tx - u), du = Math.cos(ang) * sp / 800, dv = Math.sin(ang) * sp / 800;
     layer.appendChild(el);
-    var o = { el: el, g: g, i: owner, mine: owner === sid(me), u: u, v: v, vu: du * 2, vv: dv * 2, du: du, dv: dv, rot: (r() - .5) * 40, vr: (r() - .5) * 50, dvr: (r() - .5) * 50, born: Date.now(), life: LIFE[0] + r() * (LIFE[1] - LIFE[0]), dance: 0, w: SIZE, h: SIZE, drag: false, rem: 0, tu: u, tv: v };
+    var o = { el: el, g: g, i: owner, mine: owner === sid(me), u: u, v: v, vu: du * 2, vv: dv * 2, du: du, dv: dv, rot: 0, vr: RM ? 0 : (r() - .5) * 50, dvr: RM ? 0 : (r() - .5) * 50, born: Date.now(), life: LIFE[0] + r() * (LIFE[1] - LIFE[0]), dance: 0, w: SIZE, h: SIZE, drag: false, rem: 0, tu: u, tv: v };
     el.onload = function () { o.w = el.offsetWidth || SIZE; o.h = el.offsetHeight || SIZE; };
     sprites[k] = o; order.push(k); if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
   }
