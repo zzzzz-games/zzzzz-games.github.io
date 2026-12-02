@@ -1,7 +1,7 @@
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
-  var rtc = null, stream = null, privKey = null, dispStream = null;
+  var rtc = null, stream = null, privKey = null, dispStream = null, phoneMode = false;
   var ck = { supa: false, cle: false, son: false };
   var jLines = [];
   function renderCk() {
@@ -85,13 +85,23 @@
     if (!stream) setStatus("Pret. Clique sur DEMARRER LE LIVE.");
   }
   async function getStream() {
+    async function camStream() {
+      return await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    }
+    var forcePhone = /[?&]phone=1/.test(location.search);
+    if (forcePhone || !navigator.mediaDevices.getDisplayMedia) { phoneMode = true; return await camStream(); }
     if (test) {
       var cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; var g = cv.getContext("2d"), t0 = 0;
       setInterval(function () { t0++; g.fillStyle = "#222"; g.fillRect(0, 0, 640, 360); g.fillStyle = "#0f0"; g.font = "40px monospace"; g.fillText("TEST " + t0, 40 + (t0 % 400), 180); }, 100);
       var s = cv.captureStream(10), ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination();
       o.connect(d); o.start(); s.addTrack(d.stream.getAudioTracks()[0]); return s;
     }
-    return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    try {
+      return await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) {
+      if (e && (e.name === "NotSupportedError" || e.name === "TypeError")) { phoneMode = true; return await camStream(); }
+      throw e;
+    }
   }
   function rebuildMixUI() {
     var bar = document.getElementById("audiobar"); if (!bar) return;
@@ -152,6 +162,7 @@
     v.srcObject = stream; setStatus("");
     var hasAudio = stream.getAudioTracks().length > 0;
     ai.textContent = hasAudio ? "Son capture : OK" : "AUCUN SON CAPTE. Cause probable : dans la fenetre de partage, il faut cliquer sur l'onglet 'Ecran entier' (pas 'Fenetre') puis cocher 'Partager aussi l'audio du systeme' en bas, avant de cliquer Partager. Clique 'Arreter le live' et recommence. Sinon utilise le bouton 'Ajouter une entree audio' ci-dessous.";
+    if (phoneMode) { ai.textContent = "MODE TELEPHONE : camera avant + micro du telephone. " + ai.textContent; }
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("addaudio").style.display = "inline-block";
     document.getElementById("talk").style.display = "inline-block";
