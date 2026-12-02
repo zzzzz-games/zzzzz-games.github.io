@@ -5,30 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>ZZzzz LIVE - diffuseur</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="../common.css">
+<style>
+  * { border-radius: 0 !important; }
+  body { background: #f4f2ec; margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  #topbar { background: #111; color: #fff; display: flex; align-items: center; gap: 16px; padding: 12px 18px; flex-wrap: wrap; }
+  #brand { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+  #brand small { font-size: 11px; letter-spacing: 1px; color: #ff3d0a; margin-left: 8px; font-weight: 700; }
+  #bigstate { font-weight: 700; font-size: 13px; letter-spacing: 1px; padding: 6px 12px; background: #555; color: #fff; }
+  #bigstate.live { background: #c00; }
+  #topbar #info { color: #fff; font-size: 13px; }
+  #topbar #srv { color: #bbb; font-size: 12px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+  #nokeys { margin-bottom: 14px; padding: 10px; border: 2px solid #c00; color: #c00; background: #fff; font-size: 13px; }
+  .video { margin: 0 0 14px; border: 2px solid #111; }
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 2px solid #111; padding: 10px 12px; margin-bottom: 12px; }
+  .bar .lbl { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #8a7d1e; }
+  button, a.sec { font: 700 14px Arial, Helvetica, sans-serif; letter-spacing: 1px; padding: 12px 16px; border: 2px solid #111; background: #111; color: #fff; cursor: pointer; text-decoration: none; }
+  button.sec, a.sec { background: #fff; color: #111; }
+  button:hover, a.sec:hover { background: #ff3d0a !important; border-color: #ff3d0a !important; color: #fff !important; }
+  #start { background: #ff3d0a; border-color: #ff3d0a; font-size: 16px; padding: 14px 22px; }
+  #stop { background: #c00 !important; border-color: #c00 !important; color: #fff !important; }
+  #recdl { background: #0a0a23; color: #fff; }
+  #audioinfo { font-size: 13px; flex-basis: 100%; }
+  #avprev { width: 56px; height: 56px; border-radius: 50% !important; background: #bdbdbd; object-fit: cover; display: block; border: 2px solid #111; }
+  #avmsg, #bgmsg { font-size: 13px; color: #666; }
+  #journal { font: 12px monospace; color: #555; white-space: pre-wrap; max-height: 120px; overflow: auto; background: #fff; border: 2px solid #111; padding: 8px 10px; }
+  #adev { font: inherit; padding: 8px; max-width: 260px; }
+  #lvl { margin-left: 12px; }
+  @media (max-width: 700px) { #brand { font-size: 16px; } .wrap { padding: 10px; } }
+</style>
 </head>
 <body>
-<div class="banner" id="banner">ZZzzz LIVE : TON ECRAN DE DIFFUSION<small>Garde cette page ouverte pendant tout le live</small></div>
+<div id="topbar">
+  <div id="brand">ZZzzz LIVE<small>DIFFUSEUR</small></div>
+  <span id="bigstate">HORS LIGNE</span>
+  <span id="info">0 spectateur</span>
+</div>
 <div class="wrap">
-  <div id="nokeys" style="display:none;margin-bottom:16px;padding:10px;border:2px solid #c00;border-radius:10px;color:#c00">Cle de diffuseur non activee : la moderation et l'identite du diffuseur ne sont pas encore protegees. Va une fois sur setup.html (sur ce PC) pour creer ta cle.</div>
+  <div id="nokeys" style="display:none">Cle de diffuseur non activee : la moderation et l'identite du diffuseur ne sont pas encore protegees. Va une fois sur setup.html (sur ce PC) pour creer ta cle.</div>
   <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Pret.</div></div>
-  <div class="bar">
-    <button id="start">Partager mon ecran + le son</button>
+  <div class="bar" id="mainbar">
+    <button id="start">DEMARRER LE LIVE</button>
     <button id="aud" class="sec" style="display:none">Son seul (couper l'image)</button>
     <button id="stop" class="sec" style="display:none">Arreter le live</button>
-    <span id="info">0 spectateur</span>
   </div>
-  <div class="bar"><img id="avprev" alt="" style="width:56px;height:56px;border-radius:50%;background:#bdbdbd;object-fit:cover;display:block"><button id="avbtn" class="sec">Choisir mon avatar</button><input type="file" id="avfile" accept="image/*" style="display:none"><span id="avmsg" style="font-size:13px;color:#666"></span></div>
-  <div class="bar"><button id="bgbtn" class="sec">Changer l'image de fond</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg" style="font-size:13px;color:#666"></span></div>
-  <div class="bar" id="audioinfo"></div>
-  <div class="bar"><select id="adev" style="font:inherit;padding:8px;max-width:260px;display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio (Stereo Mix / cable virtuel / micro)</button></div>
-  <div id="journal" style="margin-top:10px;font:12px monospace;color:#666;white-space:pre-wrap;max-height:110px;overflow:auto"></div>
+  <div class="bar"><span class="lbl">PERSONNALISER</span><img id="avprev" alt=""><button id="avbtn" class="sec">Choisir mon avatar</button><input type="file" id="avfile" accept="image/*" style="display:none"><span id="avmsg"></span></div>
+  <div class="bar"><span class="lbl">FOND</span><button id="bgbtn" class="sec">Changer l'image de fond</button><button id="bgdef" class="sec">Fond par defaut</button><input type="file" id="bgfile" accept="image/*" style="display:none"><span id="bgmsg"></span></div>
+  <div class="bar" id="audiobar"><span class="lbl">SON</span><select id="adev" style="display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio</button><span id="audioinfo"></span></div>
+  <div id="journal"></div>
   <div class="chat" style="display:none">
     <div class="log" id="log"></div>
     <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="../auth.js?v=3"></script>
 <script src="../keys.js?v=3"></script>
 <script src="../common.js?v=3"></script>
@@ -190,9 +222,17 @@
   });
 </script>
 <script>window.ZZ_CHAT_HOST = true;</script>
-<script src="../../p-4k9d2/chat.js?v=3"></script>
+<script src="../../p-4k9d2/chat.js?v=4"></script>
 <script src="../../p-4k9d2/allo.js?v=3"></script>
-<script src="../../p-4k9d2/gif.js?v=4"></script>
-<script src="../rec.js?v=6"></script>
+<script src="../../p-4k9d2/gif.js?v=5"></script>
+<script src="../rec.js?v=7"></script>
+<script>
+  (function () { var bs = document.getElementById("bigstate");
+    setInterval(function () {
+      var live = document.getElementById("stop").style.display !== "none";
+      bs.textContent = live ? "EN DIRECT" : "HORS LIGNE"; bs.className = live ? "live" : "";
+    }, 500);
+  })();
+</script>
 </body>
 </html>
