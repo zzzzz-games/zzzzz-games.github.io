@@ -105,7 +105,7 @@ var ZZRTC = (function () {
     }
     function onSig(m) {
       if (!m) return;
-      if (m.t === "join" && typeof m.from === "string") { if (blocked[m.from]) return; if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
+      if (m.t === "join" && typeof m.from === "string") { if (blocked[m.from]) { sg.send({ t: "banned", to: m.from }); return; } if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
@@ -164,9 +164,17 @@ var ZZRTC = (function () {
   }
 
   function viewer(o) {
-    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0, banned = false;
+    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0, banned = false, joined0 = false, joinTimer = 0;
     function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
-    function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id }); }
+    function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id }); joined0 = true; }
+    /* anti-tempete : apres une coupure du diffuseur, tous les spectateurs recoivent hostup en meme temps ; on etale les rejoins sur 0-3 s pour ne pas saturer la signalisation */
+    function rejoin() {
+      if (banned) return;
+      if (!joined0) { join(); return; }
+      clearTimeout(joinTimer);
+      since = Date.now();
+      joinTimer = setTimeout(join, Math.floor(Math.random() * 3000));
+    }
     function mk() {
       pc = new RTCPeerConnection(ICE); ansSent = false; var me = pc;
       pc.onicecandidate = function (e) { if (e.candidate && ansSent && pc === me) sg.send({ t: "ice", to: "host", from: id, c: e.candidate }); };
@@ -181,11 +189,12 @@ var ZZRTC = (function () {
       pc.onconnectionstatechange = function () { if (pc && pc.connectionState === "failed") { o.onClosed(); reset(); } };
       pc.oniceconnectionstatechange = function () { if (pc && pc.iceConnectionState === "disconnected") { if (!weakSince) weakSince = Date.now(); if (o.onWeak) o.onWeak(); } else if (pc && pc.iceConnectionState === "connected") { weakSince = 0; if (o.onGood) o.onGood(); } };
     }
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sg && sg.status === "SUBSCRIBED" && (!pc || !open || pc.connectionState !== "connected")) { reset(); o.onClosed(); join(); } });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !banned && sg && sg.status === "SUBSCRIBED" && (!pc || !open || pc.connectionState !== "connected")) { reset(); o.onClosed(); rejoin(); } });
     function onSig(m) {
       if (!m) return;
-      if (m.t === "hostup") { if (!pc || (!open && Date.now() - since > 10000) || pc.connectionState === "failed" || pc.connectionState === "closed") { reset(); o.onClosed(); join(); } return; }
+      if (m.t === "hostup") { if (banned) return; if (!pc || (!open && Date.now() - since > 10000) || pc.connectionState === "failed" || pc.connectionState === "closed") { reset(); o.onClosed(); rejoin(); } return; }
       if (m.to !== id) return;
+      if (m.t === "banned") { banned = true; if (o.onBanned) o.onBanned(); reset(); return; }
       if (m.t === "offer") {
         if (o.onOffer) o.onOffer();
         var key = JSON.stringify(m.sdp);
@@ -205,9 +214,9 @@ var ZZRTC = (function () {
     tick(function () {
       if (sg.status !== "SUBSCRIBED") return;
       if (pc && !open && answer) sg.send({ t: "answer", to: "host", from: id, sdp: answer });
-      if (!open && (Date.now() - since > 35000)) { reset(); join(); }
-      if (pc && pc.iceConnectionState === "disconnected" && weakSince && Date.now() - weakSince > 15000) { reset(); o.onClosed(); join(); }
-      if (open && lastHb && Date.now() - lastHb > 8000) { reset(); o.onClosed(); join(); }
+      if (!open && (Date.now() - since > 35000)) { reset(); rejoin(); }
+      if (pc && pc.iceConnectionState === "disconnected" && weakSince && Date.now() - weakSince > 15000) { reset(); o.onClosed(); rejoin(); }
+      if (open && lastHb && Date.now() - lastHb > 8000) { reset(); o.onClosed(); rejoin(); }
     }, 4000);
     return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
   }
