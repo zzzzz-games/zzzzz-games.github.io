@@ -113,10 +113,11 @@
   var airState = "off", airPos = 0, airGotSt = false;
   function paintAirBtn() {
     var b = document.getElementById("airbtn"); if (!b) return;
-    if (airState === "onair") { b.textContent = "Raccrocher"; b.style.background = "#c00"; }
-    else if (airState === "on") { b.textContent = "Connexion antenne..."; b.style.background = "#777"; }
-    else if (airState === "wait") { b.textContent = airPos > 0 ? "En file (position " + airPos + ") - annuler" : "Demande envoyee... - annuler"; b.style.background = "#8a6d12"; }
-    else { b.textContent = "Passer a l'antenne"; b.style.background = "#ff3d0a"; }
+    b.textContent = "\u{1F4DE}";
+    if (airState === "onair") { b.style.background = "#c00"; b.title = "Tu es a l'antenne : appuie pour raccrocher"; }
+    else if (airState === "on") { b.style.background = "#777"; b.title = "Connexion a l'antenne..."; }
+    else if (airState === "wait") { b.style.background = "#8a6d12"; b.title = airPos > 0 ? "En file d'attente (position " + airPos + ") : appuie pour annuler" : "Demande envoyee : appuie pour annuler"; }
+    else { b.style.background = "#000"; b.title = "Appeler le diffuseur (mode radio)"; }
   }
   /* Onde de la voix de l'intervenant, affichee sur la banderole noire (#who) chez tous les spectateurs */
   var who = document.getElementById("who"), wave = null, waveCtx = null, waveHist = [], waveRaf = 0;
@@ -151,10 +152,9 @@
     else if (m.t === "calllvl") { if (waveCtx) { waveHist.push(Math.max(0, Math.min(1, +m.v || 0))); waveHist.shift(); } }
   }
   (function () {
-    var row = textEl.parentNode; if (!row) return;
-    var b = document.createElement("button"); b.id = "airbtn"; b.type = "button";
-    b.style.cssText = "font:700 13px Arial,Helvetica,sans-serif;color:#fff;border:0;border-radius:0;padding:0 12px;cursor:pointer;background:#ff3d0a";
-    row.appendChild(b); paintAirBtn();
+    var b = document.createElement("button"); b.id = "airbtn"; b.type = "button"; b.title = "Appeler le diffuseur (mode radio)";
+    b.style.cssText = "font:700 16px Arial,Helvetica,sans-serif;color:#fff;border:0;border-radius:0;padding:0;cursor:pointer;background:#000";
+    (document.getElementById("btns") || textEl.parentNode).appendChild(b); paintAirBtn();
     b.onclick = function () {
       if (airState === "off") {
         if (!rtc.isOpen()) return;
