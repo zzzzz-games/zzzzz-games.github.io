@@ -5,6 +5,7 @@ Les versions sont marquées par des tags de release. Le tag `v-stable` est conse
 ## Série de robustesse et tableau de bord (décembre 2026)
 
 - **v-avant-lot16 / lot 16** : documents de livraison : CHANGELOG.md, TESTS.md (checklist qualité remplie honnêtement), KNOWN_ISSUES.md (limites connues).
+- **v-avant-lot20 / lot 20** : journal diffuseur en phrases claires : plus d'états techniques bruts ("disconnected", "piste video arretee", "relais TURN"). Chaque ligne dit ce qui se passe et s'il y a quelque chose à faire ("reprise automatique en cours, rien à faire", "vérifie ta source audio", etc.).
 - **v-avant-lot19 / lot 19** : alertes navigateur pour le diffuseur (bouton dans la barre du haut, permission demandée au clic) : spectateur en plus ou en moins, santé du live passée en rouge, plus de son depuis 10 s. Seulement quand la page est en arrière-plan, anti-spam 1 min par type.
 - **v-avant-lot18 / lot 18** : bouton "Muet chat" par spectateur dans le panneau SPECTATEURS : le spectateur regarde toujours, ses messages n'apparaissent plus nulle part. Réversible avec "Rétablir chat".
 - **v-avant-lot17 / lot 17** : panneau QUALITÉ côté diffuseur : mode Auto (recommandé) ou Manuel avec choix du palier, type de contenu (Équilibre, Mouvement, Netteté), palier appliqué affiché en direct. Réglages conservés d'une fois sur l'autre.
