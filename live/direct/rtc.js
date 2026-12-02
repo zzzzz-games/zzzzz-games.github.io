@@ -133,7 +133,7 @@ var ZZRTC = (function () {
       });
     }, 4000);
     var n15 = 0; tick(function () { if (sg.status === "SUBSCRIBED" && ++n15 % 3 === 0) sg.send({ t: "hostup" }); }, 5000);
-    tick(function () { if (window.ZZABR) ZZABR.tick(); }, 2000);
+    tick(function () { if (window.ZZABR) ZZABR.tick(); Object.keys(views).forEach(function (k) { var v = views[k]; if (v.open && v.dc) { try { v.dc.send(JSON.stringify({ t: "hb", ts: Date.now() })); } catch (e) {} } }); }, 2000);
     return {
       broadcast: bc, count: count,
       setVideo: function (on) {
@@ -144,7 +144,7 @@ var ZZRTC = (function () {
       videoOn: function () { return !vidOff; },
       setStream: function (s) {
         stream = s;
-        if (s) s.getTracks().forEach(function (t) { t.onended = function () { log("piste " + t.kind + " arretee"); }; t.onmute = function () { log("piste " + t.kind + " muette (rien ne joue ?)"); }; t.onunmute = function () { log("piste " + t.kind + " reprise"); }; });
+        if (s) s.getTracks().forEach(function (t) { if (!t.onended) t.onended = function () { log("piste " + t.kind + " arretee"); }; t.onmute = function () { log("piste " + t.kind + " muette (rien ne joue ?)"); }; t.onunmute = function () { log("piste " + t.kind + " reprise"); }; });
         Object.keys(views).forEach(function (k) {
           var v = views[k];
           if (s) addTracks(v); else v.pc.getSenders().forEach(function (snd) { try { v.pc.removeTrack(snd); } catch (e) {} });
@@ -154,7 +154,7 @@ var ZZRTC = (function () {
   }
 
   function viewer(o) {
-    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false;
+    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0;
     function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
     function join() { since = Date.now(); sg.send({ t: "join", from: id }); }
     function mk() {
@@ -165,11 +165,11 @@ var ZZRTC = (function () {
       pc.ondatachannel = function (e) {
         dc = e.channel;
         dc.onopen = function () { open = true; o.onOpen(); };
-        dc.onmessage = function (ev) { try { o.onData(JSON.parse(ev.data)); } catch (x) {} };
+        dc.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m && m.t === "hb") { lastHb = Date.now(); return; } try { o.onData(m); } catch (x) {} };
         dc.onclose = function () { open = false; o.onClosed(); reset(); };
       };
       pc.onconnectionstatechange = function () { if (pc && pc.connectionState === "failed") { o.onClosed(); reset(); } };
-      pc.oniceconnectionstatechange = function () { if (pc && pc.iceConnectionState === "disconnected" && o.onWeak) o.onWeak(); else if (pc && pc.iceConnectionState === "connected" && o.onGood) o.onGood(); };
+      pc.oniceconnectionstatechange = function () { if (pc && pc.iceConnectionState === "disconnected") { if (!weakSince) weakSince = Date.now(); if (o.onWeak) o.onWeak(); } else if (pc && pc.iceConnectionState === "connected") { weakSince = 0; if (o.onGood) o.onGood(); } };
     }
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sg && sg.status === "SUBSCRIBED" && (!pc || !open || pc.connectionState !== "connected")) { reset(); o.onClosed(); join(); } });
     function onSig(m) {
@@ -196,6 +196,8 @@ var ZZRTC = (function () {
       if (sg.status !== "SUBSCRIBED") return;
       if (pc && !open && answer) sg.send({ t: "answer", to: "host", from: id, sdp: answer });
       if (!open && (Date.now() - since > 35000)) { reset(); join(); }
+      if (pc && pc.iceConnectionState === "disconnected" && weakSince && Date.now() - weakSince > 15000) { reset(); o.onClosed(); join(); }
+      if (open && lastHb && Date.now() - lastHb > 8000) { reset(); o.onClosed(); join(); }
     }, 4000);
     return { pc: function () { return pc; }, isOpen: function () { return open; }, send: function (m) { if (dc && dc.readyState === "open") dc.send(JSON.stringify(m)); } };
   }
