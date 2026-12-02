@@ -59,6 +59,8 @@
   <div class="bar" id="audiobar"><span class="lbl">SON</span><select id="adev" style="display:none"></select><button id="addaudio" class="sec" style="display:none">Ajouter une entree audio</button><span id="audioinfo"></span></div>
   <div class="bar" style="margin-bottom:0"><span class="lbl">JOURNAL</span><input id="jfilter" placeholder="Filtrer le journal" style="font:inherit;padding:6px;max-width:220px"><button id="jcopy" class="sec" style="padding:6px 12px;font-size:12px">Copier le journal</button></div>
   <div id="journal"></div>
+  <div class="bar" style="margin-bottom:0"><span class="lbl">SPECTATEURS</span></div>
+  <div id="speclist" style="background:#fff;border:2px solid #111;padding:4px 10px"></div>
   <div class="chat" style="display:none">
     <div class="log" id="log"></div>
     <div class="send"><input id="name" maxlength="20" placeholder="Nom" value="ZZzzz"><input id="text" maxlength="300" placeholder="Message au chat"><button id="go">Envoyer</button></div>
@@ -68,13 +70,13 @@
 <script src="../auth.js?v=3"></script>
 <script src="../keys.js?v=3"></script>
 <script src="../common.js?v=3"></script>
-<script src="../rtc.js?v=8"></script>
+<script src="../rtc.js?v=9"></script>
 <script src="../stats.js?v=1"></script>
 <script src="../abr.js?v=2"></script>
 <script src="../audio.js?v=1"></script>
 <script src="../scenes.js?v=1"></script>
 <script src="../hud.js?v=1"></script>
-<script src="../host.js?v=6"></script>
+<script src="../host.js?v=7"></script>
 <script>window.ZZ_CHAT_HOST = true;</script>
 <script src="../../p-4k9d2/chat.js?v=5"></script>
 <script src="../../p-4k9d2/allo.js?v=3"></script>
