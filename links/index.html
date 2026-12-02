@@ -1,16 +1,44 @@
-<!doctype html>
-<html lang="fr"><head><meta charset="utf-8">
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZZzzz</title>
-<meta property="og:title" content="ZZzzz"><meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="ZZzzz"><meta name="theme-color" content="#000000">
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}
-main{max-width:420px;margin:0 auto;padding:56px 22px 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
-h1{font-size:44px;letter-spacing:2px;margin:0 0 24px}
-a.b{display:block;width:100%;text-align:center;padding:20px 12px;border:2px solid #000;color:#000;text-decoration:none;font-size:20px;font-weight:bold;background:#fff}
-a.b:active{background:#000;color:#fff}
-</style></head><body><main>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;color:#e8e8e8;font-family:"Courier New",ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+body{min-height:100vh;background:radial-gradient(ellipse at 80% 85%,#1d1d1d 0,#0a0a0a 45%,#000 75%);position:relative;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:repeating-linear-gradient(115deg,transparent 0 7px,#fff 7px 7.5px,transparent 7.5px 19px),repeating-linear-gradient(35deg,transparent 0 11px,#fff 11px 11.4px,transparent 11.4px 29px);mask-image:radial-gradient(circle at 75% 80%,#000 0,transparent 70%);-webkit-mask-image:radial-gradient(circle at 75% 80%,#000 0,transparent 70%)}
+#glow{position:fixed;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.1),transparent 65%);left:75%;top:80%;transition:left .25s,top .25s}
+.wrap{position:relative;max-width:460px;margin:0 auto;min-height:100vh;padding:18px 18px 26px;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:center;border:1px dashed #666;padding:10px 12px}
+.bar b{font-weight:400;font-size:14px;letter-spacing:.14em}
+.bar span{color:#888}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:90px 0 26px}
+.tag{color:#888;margin:0 0 10px}
+h1{font-weight:400;font-size:46px;line-height:1;margin:0 0 22px;letter-spacing:.12em}
+.line{border-top:1px solid #444;margin:0 0 14px}
+a.l{display:flex;justify-content:space-between;align-items:center;border:1px dashed #777;padding:20px 14px;margin-bottom:12px;color:#e8e8e8;text-decoration:none;font-size:15px;letter-spacing:.14em;background:rgba(0,0,0,.5)}
+a.l i{font-style:normal;color:#888;font-size:11px}
+a.l:active,a.l:hover{background:#e8e8e8;color:#000;border-style:solid}
+a.l:active i,a.l:hover i{color:#000}
+.player{display:flex;gap:12px;align-items:center;border:1px dashed #555;padding:10px 12px;color:#888;margin-top:6px;overflow:hidden;white-space:nowrap}
+.player em{font-style:normal;color:#e8e8e8}
+.player .t{margin-left:auto}
+.foot{margin-top:14px;color:#666;font-size:11px}
+</style></head><body><div id="glow"></div>
+<div class="wrap">
+<div class="bar"><b>ZZzzz</b><span>Liens</span></div>
+<div class="hero">
+<p class="tag">Petits jeux, musique, boutique.</p>
 <h1>ZZzzz</h1>
-<a class="b" href="https://zzzzz-games.github.io/shop/">Boutique</a>
-<a class="b" href="https://zzzzz-games.github.io/live/p-4k9d2/">Lives Ableton</a>
-</main></body></html>
+<div class="line"></div>
+<a class="l" href="https://zzzzz-games.github.io/shop/">Boutique <i>Voir&nbsp;+</i></a>
+<a class="l" href="https://zzzzz-games.github.io/live/p-4k9d2/">Lives Ableton <i>Voir&nbsp;+</i></a>
+<div class="player"><em>&#9654;</em><span>Live &bull; Ableton &bull; Techno</span><span class="t">0:00/&infin;</span></div>
+<div class="foot">ZZzzz &copy; 2026</div>
+</div></div>
+<script>
+var g=document.getElementById('glow');
+function mv(x,y){g.style.left=x+'px';g.style.top=y+'px'}
+addEventListener('mousemove',function(e){mv(e.clientX,e.clientY)});
+addEventListener('touchmove',function(e){var t=e.touches[0];mv(t.clientX,t.clientY)},{passive:true});
+</script></body></html>
