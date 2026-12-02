@@ -53,6 +53,7 @@
     onGood: function () { if (v.srcObject) setStatus(""); },
     onOffer: function () { conn = true; },
     onStreamEnd: function () { conn = false; setNolive(true); document.documentElement.classList.remove("audioonly"); v.srcObject = null; setStatus("Le live est termine."); snd.style.display = "none"; },
+    onBanned: function () { conn = false; setNolive(true); document.documentElement.classList.remove("audioonly"); v.srcObject = null; pendingStream = null; snd.style.display = "none"; ov.style.display = "none"; info.textContent = ""; setStatus("Tu as ete retire de ce live par le diffuseur."); },
     onClosed: function () { conn = false; setNolive(true); document.documentElement.classList.remove("audioonly"); v.srcObject = null; pendingStream = null; snd.style.display = "none"; ov.style.display = "none"; info.textContent = ""; setStatus("Pas de live pour le moment. Cette page se reconnecte toute seule."); },
     onData: async function (m) {
       if (!m) return;
