@@ -309,6 +309,45 @@
     }, 500);
   })();
 
+  /* ---------- panneau QUALITE : mode auto/manuel, palier, type de contenu ---------- */
+  (function () {
+    var qm = document.getElementById("qmode"), qt = document.getElementById("qtier"), qc = document.getElementById("qcontent"), qcur = document.getElementById("qcur");
+    if (!qm || !qt || !qc || !qcur || !window.ZZABR) return;
+    function jLine(t) { var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " " + t + "\n"); renderJournal(); }
+    var savedTier = 0;
+    try { qm.value = localStorage.getItem("zzQMode") || "auto"; } catch (e) {}
+    try { qc.value = localStorage.getItem("zzQContent") || "balanced"; } catch (e) {}
+    try { savedTier = parseInt(localStorage.getItem("zzQTier") || "0", 10) || 0; } catch (e) {}
+    ZZABR.setMode(qm.value); ZZABR.setContent(qc.value); ZZABR.setTier(savedTier);
+    (function () {
+      var names = ZZABR.tiers();
+      qt.innerHTML = "";
+      names.forEach(function (name, i) { var o = document.createElement("option"); o.value = String(i); o.textContent = name; qt.appendChild(o); });
+      qt.value = String(Math.min(savedTier, names.length - 1));
+    })();
+    function syncVis() { qt.style.display = qm.value === "manual" ? "" : "none"; }
+    syncVis();
+    qm.onchange = function () {
+      ZZABR.setMode(qm.value); syncVis();
+      try { localStorage.setItem("zzQMode", qm.value); } catch (e) {}
+      jLine("Qualite : mode " + (qm.value === "manual" ? "manuel (tu choisis le palier)" : "auto") + ".");
+    };
+    qt.onchange = function () {
+      var i = parseInt(qt.value, 10) || 0; ZZABR.setTier(i);
+      try { localStorage.setItem("zzQTier", String(i)); } catch (e) {}
+      jLine("Qualite : palier manuel " + (ZZABR.tiers()[i] || "?") + ".");
+    };
+    qc.onchange = function () {
+      ZZABR.setContent(qc.value);
+      try { localStorage.setItem("zzQContent", qc.value); } catch (e) {}
+      jLine("Qualite : contenu " + qc.options[qc.selectedIndex].text + ".");
+    };
+    setInterval(function () {
+      var s = ZZABR.snapshot(); if (!s) return;
+      qcur.textContent = "Palier : " + (s.tierCap || "-") + (s.mode === "manual" ? " (manuel)" : " (auto)") + " - environ " + s.maxViewers + " spectateurs HD max";
+    }, 2000);
+  })();
+
   /* ---------- panneau SPECTATEURS : liste en direct + retirer/bloquer ---------- */
   (function () {
     var box = document.getElementById("speclist"); if (!box) return;
