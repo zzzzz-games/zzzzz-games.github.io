@@ -79,7 +79,7 @@
   var qualEl = document.createElement("div"); qualEl.id = "qual";
   qualEl.style.cssText = "position:fixed;left:6px;bottom:6px;font:11px Arial,Helvetica,sans-serif;color:#7dff9b;background:rgba(0,0,0,.55);padding:2px 6px;display:none;z-index:50";
   document.body.appendChild(qualEl);
-  var qPrev = null;
+  var qPrev = null, qN = 0;
   setInterval(async function () {
     var p = rtc && rtc.pc ? rtc.pc() : null;
     if (!p || !v.srcObject) { qualEl.style.display = "none"; qPrev = null; return; }
@@ -90,6 +90,8 @@
       var frac = 0;
       if (qPrev) { var dL = lost - qPrev.lost, dR = recv - qPrev.recv; if (dL + dR > 0) frac = dL / (dL + dR); }
       qPrev = { lost: lost, recv: recv };
+      /* rapport au diffuseur : toutes les ~6 s, le panneau SPECTATEURS affiche ce que le spectateur voit */
+      if (++qN % 3 === 0 && rtc.isOpen()) rtc.send({ t: "vq", fps: Math.round(fps), loss: +frac.toFixed(4), jit: Math.round(jit) });
       qualEl.textContent = Math.round(fps) + " i/s - perte " + (frac * 100).toFixed(1) + " % - gigue " + Math.round(jit) + " ms";
       qualEl.style.color = (frac > 0.035 || (fps > 0 && fps < 12)) ? "#ff6b6b" : "#7dff9b";
       qualEl.style.display = "block";
