@@ -326,7 +326,7 @@
       if (!vs.length) { box.innerHTML = '<div style="font-size:13px;color:#666;padding:4px 0">Aucun spectateur connecte.</div>'; }
       vs.forEach(function (v) {
         var st = stats[v.abr] || {};
-        var txt = "Spectateur " + v.id.slice(0, 4) + " - " + (v.open ? (st.relay ? "relais" : "direct") + ", " + (st.tier || "?") + ", " + (st.kbps || 0) + " kb/s" + (st.rtt != null ? ", rtt " + Math.round(st.rtt) + " ms" : "") + (st.lost != null ? ", pertes " + Math.round(st.lost * 100) + "%" : "") : "connexion...");
+        var txt = "Spectateur " + v.id.slice(0, 4) + " - " + (v.open ? (st.relay ? "relais" : "direct") + ", " + (st.tier || "?") + ", " + (st.kbps || 0) + " kb/s" + (st.rtt != null ? ", rtt " + Math.round(st.rtt) + " ms" : "") + (st.lost != null ? ", pertes " + Math.round(st.lost * 100) + "%" : "") + (v.vq && Date.now() - v.vq.at < 10000 ? " | vu : " + Math.round(v.vq.fps) + " i/s, perte " + (v.vq.loss * 100).toFixed(1) + " %, gigue " + Math.round(v.vq.jit) + " ms" : "") : "connexion...");
         box.appendChild(row(txt, [
           { t: "Retirer", f: function () { rtc.kick(v.id); paint(); } },
           { t: "Bloquer", f: function () { rtc.block(v.id); paint(); } }
