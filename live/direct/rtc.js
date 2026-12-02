@@ -50,7 +50,7 @@ var ZZRTC = (function () {
         var m = {}, sel = null; st.forEach(function (s) { m[s.id] = s; if (s.type === "transport" && s.selectedCandidatePairId) sel = s.selectedCandidatePairId; });
         var pr = sel && m[sel]; if (!pr) return; var l = m[pr.localCandidateId], rm = m[pr.remoteCandidateId];
         var relay = !!((l && l.candidateType === "relay") || (rm && rm.candidateType === "relay"));
-        if (relay !== !!v.pc.__relay) { v.pc.__relay = relay; log("spectateur " + id.slice(0, 4) + " : " + (relay ? "relais TURN, debit reduit" : "connexion directe")); applyParams(v.pc); }
+        if (relay !== !!v.pc.__relay) { v.pc.__relay = relay; log("spectateur " + id.slice(0, 4) + " : " + (relay ? "connexion par relais de secours (sa qualite est reduite, les autres spectateurs ne sont pas touches, rien a faire)" : "connexion directe (bonne qualite)")); applyParams(v.pc); }
       }).catch(function () {});
     }
     function addTracks(v) {
@@ -83,9 +83,10 @@ var ZZRTC = (function () {
       pc.onnegotiationneeded = async function () {
         try { var off = await pc.createOffer(); if (window.ZZAUDIO && ZZAUDIO.mungeSdp) off = { type: off.type, sdp: ZZAUDIO.mungeSdp(off.sdp) }; await pc.setLocalDescription(off); await gathered(pc, 1500); v.answered = false; v.offer = pc.localDescription; v.sent = true; sg.send({ t: "offer", to: id, from: "host", sdp: pc.localDescription }); } catch (e) {}
       };
-      pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") { log("spectateur " + id.slice(0, 4) + " : connexion perdue"); drop(id, v); } };
+      pc.onconnectionstatechange = function () { if (pc.connectionState === "failed" || pc.connectionState === "closed") { log("spectateur " + id.slice(0, 4) + " : connexion coupee. S'il revient, il se reconnectera tout seul, rien a faire."); drop(id, v); } };
       pc.oniceconnectionstatechange = function () {
-        log("spectateur " + id.slice(0, 4) + " : " + pc.iceConnectionState);
+        var etat = { checking: "connexion en cours...", connected: "connecte", completed: "connecte", disconnected: "connexion instable : reprise automatique en cours, rien a faire", failed: "connexion echouee : reprise automatique en cours, rien a faire" }[pc.iceConnectionState];
+        if (etat) log("spectateur " + id.slice(0, 4) + " : " + etat);
         if (pc.iceConnectionState === "disconnected") setTimeout(function () { if (views[id] === v && pc.iceConnectionState === "disconnected") { try { pc.restartIce(); } catch (e) {} } }, 3000);
       };
       pc.onicecandidate = function (e) { if (e.candidate && v.sent) sg.send({ t: "ice", to: id, from: "host", c: e.candidate }); };
@@ -141,10 +142,10 @@ var ZZRTC = (function () {
       broadcast: bc, count: count,
       viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "", vq: v.vq || null, chat: v.chat || "" }; }); },
       blockedList: function () { return Object.keys(blocked); },
-      kick: function (id) { var v = views[id]; if (v) { log("spectateur " + id.slice(0, 4) + " : retire par le diffuseur"); drop(id, v); } },
+      kick: function (id) { var v = views[id]; if (v) { log("spectateur " + id.slice(0, 4) + " : retire par toi. Il peut revenir quand il veut."); drop(id, v); } },
       block: function (id) {
         blocked[id] = 1; saveBlocked(); var v = views[id];
-        if (v) { try { if (v.dc && v.dc.readyState === "open") v.dc.send(JSON.stringify({ t: "banned" })); } catch (e) {} log("spectateur " + id.slice(0, 4) + " : bloque par le diffuseur"); var vv = v; setTimeout(function () { drop(id, vv); }, 400); }
+        if (v) { try { if (v.dc && v.dc.readyState === "open") v.dc.send(JSON.stringify({ t: "banned" })); } catch (e) {} log("spectateur " + id.slice(0, 4) + " : bloque par toi. Il ne peut plus revenir tant qu'il est bloque."); var vv = v; setTimeout(function () { drop(id, vv); }, 400); }
       },
       unblock: function (id) { delete blocked[id]; saveBlocked(); },
       setVideo: function (on) {
@@ -155,7 +156,12 @@ var ZZRTC = (function () {
       videoOn: function () { return !vidOff; },
       setStream: function (s) {
         stream = s;
-        if (s) s.getTracks().forEach(function (t) { if (!t.onended) t.onended = function () { log("piste " + t.kind + " arretee"); }; t.onmute = function () { log("piste " + t.kind + " muette (rien ne joue ?)"); }; t.onunmute = function () { log("piste " + t.kind + " reprise"); }; });
+        if (s) s.getTracks().forEach(function (t) {
+          var quoi = t.kind === "audio" ? "le son" : "l'image";
+          if (!t.onended) t.onended = function () { log("Attention : " + quoi + " s'est coupe" + (t.kind === "audio" ? " : verifie ta source audio." : " : les spectateurs voient l'ecran d'attente. Pour relancer : Arreter le live puis DEMARRER, et repartage ton ecran.")); };
+          t.onmute = function () { log("Attention : " + quoi + " n'arrive plus (rien ne joue ?)."); };
+          t.onunmute = function () { log(quoi + " est revenu."); };
+        });
         Object.keys(views).forEach(function (k) {
           var v = views[k];
           if (s) addTracks(v); else v.pc.getSenders().forEach(function (snd) { try { v.pc.removeTrack(snd); } catch (e) {} });
