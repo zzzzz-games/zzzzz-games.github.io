@@ -16,6 +16,7 @@
 - [x] VU-mètres, limiteur, test de son, alerte de silence. **Fait**
 - [x] Panneau Santé : valeurs plausibles, mise à jour chaque seconde. **Fait**
 - [x] Modération : retirer, bloquer, mode lent, mots interdits, effacer tout. **Fait**
+- [x] Chat réservé (liste blanche) : le non-autorisé est prévenu et invisible des spectateurs, le diffuseur voit tout et peut autoriser, réglage conservé après rechargement. **Fait**
 - [x] Enregistrement local : fichier lisible, durée correcte, ne perturbe pas le live. **Fait**
 - [ ] Rafraîchir la page diffuseur en plein live : les spectateurs se reconnectent seuls (testé), mais le diffuseur doit relancer manuellement. **Réel** (voir KNOWN_ISSUES.md)
 
