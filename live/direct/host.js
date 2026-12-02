@@ -366,10 +366,16 @@
       vs.forEach(function (v) {
         var st = stats[v.abr] || {};
         var txt = "Spectateur " + v.id.slice(0, 4) + " - " + (v.open ? (st.relay ? "relais" : "direct") + ", " + (st.tier || "?") + ", " + (st.kbps || 0) + " kb/s" + (st.rtt != null ? ", rtt " + Math.round(st.rtt) + " ms" : "") + (st.lost != null ? ", pertes " + Math.round(st.lost * 100) + "%" : "") + (v.vq && Date.now() - v.vq.at < 10000 ? " | vu : " + Math.round(v.vq.fps) + " i/s, perte " + (v.vq.loss * 100).toFixed(1) + " %, gigue " + Math.round(v.vq.jit) + " ms" : "") : "connexion...");
-        box.appendChild(row(txt, [
+        var acts = [
           { t: "Retirer", f: function () { rtc.kick(v.id); paint(); } },
           { t: "Bloquer", f: function () { rtc.block(v.id); paint(); } }
-        ]));
+        ];
+        if (v.chat) {
+          var muted = window.ZZ_CHAT_MUTED && ZZ_CHAT_MUTED(v.chat);
+          if (muted) txt += " - chat muet";
+          acts.push({ t: muted ? "Retablir chat" : "Muet chat", f: function () { if (window.ZZ_CHAT_MUTE) ZZ_CHAT_MUTE(v.chat, !muted); paint(); } });
+        }
+        box.appendChild(row(txt, acts));
       });
       var bl = rtc.blockedList ? rtc.blockedList() : [];
       if (bl.length) {
