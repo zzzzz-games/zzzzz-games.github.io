@@ -1,0 +1,24 @@
+# Journal des changements - ZZzzz LIVE
+
+Les versions sont marquées par des tags de release. Le tag `v-stable` est conservé pour un retour arrière immédiat. Chaque lot est précédé d'un tag `v-avant-lotN` qui fige l'état d'avant.
+
+## Série de robustesse et tableau de bord (décembre 2026)
+
+- **v-avant-lot15 / lot 15** : le panneau SPECTATEURS affiche ce que chaque spectateur reçoit vraiment (images par seconde, perte, gigue), envoyé par le spectateur toutes les 6 secondes. Permet de distinguer un problème côté diffuseur d'un problème côté spectateur.
+- **v-avant-lot14 / lot 14** : indicateur de qualité côté spectateur (coin bas gauche) : images par seconde reçues, perte, gigue. Rouge si la perte dépasse 3,5 % ou moins de 12 images/s.
+- **v-avant-lot13 / lot 13** : anti-tempête de reconnexion (délai aléatoire 0 à 3 s avant chaque retour, premier essai immédiat). Un spectateur bloqué est informé par la signalisation et ne tente plus de revenir.
+- **v-avant-lot12 / lot 12** : GUIDE_DIFFUSEUR.md réécrit (guide d'une page en français simple).
+- **v-avant-lot11 / lot 11** : enregistrement local : taille affichée en Mo/Go, choix du format (auto/mp4/webm) et de la qualité (haute/moyenne/basse), alerte espace disque faible (moins de 2 Go).
+- **v-avant-lot10 / lot 10** : panneau Santé détaillé, mis à jour chaque seconde : débit envoyé, images par seconde, perte, pire délai, CPU limité, upload disponible, spectateurs direct/relais. Rouge au-delà des seuils.
+- **v-avant-lot9 / lot 9** : panneau SPECTATEURS : liste en direct, boutons Retirer et Bloquer/Débloquer. Un spectateur retiré ou bloqué voit un message clair.
+- **v-avant-lot8 / lot 8** : modération du chat (épingler, mode lent, mots interdits, tout effacer, débloquer tous). Alertes TIP et GIF côté diffuseur (toast + bip), avec interrupteur OUI/NON.
+- **v-avant-lot7 / lot 7** : sécurité : liens du chat forcés en https, contenus insérés en texte brut (anti-XSS), noms de périphériques échappés.
+- Historique antérieur : voir les releases `v-stable`, `v-avant-cle-tel2`, `v-avant-cle3`, `v-avant-cle4` (base stable, extraction host.js, modules audio/stats/abr/hud, clés de modération).
+
+## Limites volontaires
+
+- **Audio système indisponible sous macOS** (limitation des navigateurs) : utiliser Windows, ou une entrée micro/mixeur.
+- **Pas de relais SFU** : la diffusion reste en pair à pair. Au-delà d'environ 3 à 8 spectateurs selon l'upload, passer en mode YouTube pour les concerts.
+- **Relais TURN** : réservé au dépannage, palier bas imposé, quota gratuit limité.
+- **Simulcast/SVC** : non activés, seulement si une mesure montre un gain réel.
+- Tout reste gratuit : aucun service payant, aucun compte tiers requis pour diffuser.
