@@ -151,6 +151,7 @@
     ai.textContent = hasAudio ? "Son capture : OK" : "AUCUN SON CAPTE. Cause probable : dans la fenetre de partage, il faut cliquer sur l'onglet 'Ecran entier' (pas 'Fenetre') puis cocher 'Partager aussi l'audio du systeme' en bas, avant de cliquer Partager. Clique 'Arreter le live' et recommence. Sinon utilise le bouton 'Ajouter une entree audio' ci-dessous.";
     ai.style.color = hasAudio ? "#0a0" : "#c00";
     document.getElementById("addaudio").style.display = "inline-block";
+    document.getElementById("talk").style.display = "inline-block";
     document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
     startMeter(stream);
     rtc.setStream(stream);
@@ -249,6 +250,7 @@
   function stopLive() {
     if (rtc) rtc.setVideo(true); v.style.opacity = "1"; document.getElementById("aud").style.display = "none";
     stopMeter(); ck.son = false; ck.upOk = false; ck.upTxt = ""; lockOff(); renderCk();
+    talkOn = false; talkInp = null; var tb2 = document.getElementById("talk"); if (tb2) { tb2.style.display = "none"; paintTalk(); }
     if (window.ZZAUDIO) ZZAUDIO.close();
     var mx = document.getElementById("mixbox"); if (mx) mx.remove();
     if (dispStream) { dispStream.getTracks().forEach(function (t) { t.stop(); }); dispStream = null; }
@@ -281,6 +283,42 @@
     var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " Micro " + (micOn ? "retabli." : "coupe : les spectateurs n'entendent plus rien (touche M pour retablir).") + "\n"); renderJournal();
     if (window.ZZTOAST) ZZTOAST(micOn ? "Micro retabli." : "Micro coupe : les spectateurs n'entendent plus rien (touche M pour retablir).", !micOn);
   }
+  /* PARLER (push-to-talk) : un micro dedie, muet par defaut, melange au live seulement pendant qu'on maintient le bouton ou la touche T. La musique continue de passer. */
+  var talkInp = null, talkOn = false, talkStarting = null;
+  function paintTalk() { var tb = document.getElementById("talk"); if (!tb) return; tb.textContent = talkOn ? "PARLER : A L'ANTENNE" : "PARLER (maintenir ou touche T)"; tb.style.background = talkOn ? "#1a7a1a" : "#ff3d0a"; }
+  async function ensureTalk() {
+    if (talkInp && talkInp.track && talkInp.track.readyState === "live") return true;
+    if (talkStarting) return talkStarting;
+    talkStarting = (async function () {
+      try {
+        var a = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        if (!window.ZZAUDIO || !ZZAUDIO.ready()) { a.getTracks().forEach(function (t) { t.stop(); }); return false; }
+        talkInp = ZZAUDIO.addSource(a.getAudioTracks()[0], "Micro parole");
+        if (!talkInp) { a.getTracks().forEach(function (t) { t.stop(); }); return false; }
+        ZZAUDIO.setMute(talkInp, true);
+        var d = new Date(); jLines.push(d.toTimeString().slice(0, 8) + " Micro parole pret : maintiens PARLER ou la touche T pour parler par-dessus le live (la musique continue).\n"); renderJournal();
+        return true;
+      } catch (e) { setStatus("Micro parole refuse : verifie l'autorisation micro du navigateur."); return false; }
+    })();
+    var ok = await talkStarting; talkStarting = null; return ok;
+  }
+  function talkDown() {
+    var live = document.getElementById("stop").style.display !== "none";
+    if (!live || talkOn) return;
+    ensureTalk().then(function (ok) {
+      if (!ok || talkOn) return;
+      if (document.getElementById("stop").style.display === "none") return;
+      talkOn = true; ZZAUDIO.setMute(talkInp, false); paintTalk();
+    });
+  }
+  function talkUp() { if (!talkOn) return; talkOn = false; if (talkInp && window.ZZAUDIO) ZZAUDIO.setMute(talkInp, true); paintTalk(); }
+  window.__zzTalk = function () { return { on: talkOn, has: !!(talkInp && talkInp.track && talkInp.track.readyState === "live"), muted: talkInp ? talkInp.muted : null }; };
+  (function () {
+    var tb = document.getElementById("talk"); if (!tb) return;
+    tb.addEventListener("mousedown", function (e) { e.preventDefault(); talkDown(); });
+    tb.addEventListener("touchstart", function (e) { e.preventDefault(); talkDown(); }, { passive: false });
+    ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach(function (ev) { tb.addEventListener(ev, talkUp); });
+  })();
   function nextScene() {
     if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
     var btns = Array.prototype.slice.call(document.querySelectorAll('#scenebar button[data-sc]')).filter(function (b) { return !b.disabled; });
@@ -300,11 +338,13 @@
     if (k === "d") { document.getElementById("stop").click(); return; }
     if (k === "s") { document.getElementById("aud").click(); return; }
     if (k === "m") { toggleMic(); return; }
+    if (k === "t") { if (!e.repeat) talkDown(); return; }
     if (k === "n") { nextScene(); return; }
     if (!window.ZZSCENES || document.getElementById("scenebar").style.display === "none") return;
     var map = { e: "ecran", v: "pip", c: "cam", p: "pause" };
     if (map[k]) { var b = document.querySelector('button[data-sc="' + map[k] + '"]'); if (b && !b.disabled) b.click(); }
   });
+  document.addEventListener("keyup", function (e) { if (e.key && e.key.toLowerCase() === "t") talkUp(); });
   function sendHost() {
     var tx = document.getElementById("text"), x = tx.value.trim(), n = (document.getElementById("name").value.trim() || "ZZzzz").slice(0, 20);
     if (!x || !rtc) return; addLine(log, n + ": ", x); rtc.broadcast({ t: "chat", n: n, x: x.slice(0, 300) }); tx.value = "";
