@@ -25,6 +25,11 @@
   @keyframes mr { from { transform: translate3d(0, 0, 0) rotate(calc(var(--rot) - 7deg)); } to { transform: translate3d(calc(var(--dist) * .5), calc(var(--dist) * .3), 0) rotate(calc(var(--rot) + 9deg)); } }
   @keyframes ms { from { transform: translate3d(calc(var(--dist) * .6), calc(var(--dist) * -.5), 0) rotate(calc(var(--rot) + 4deg)) scaleY(.7); } to { transform: translate3d(calc(var(--dist) * -.6), calc(var(--dist) * .5), 0) rotate(calc(var(--rot) - 6deg)) scaleY(1.25); } }
   #ov, #snd { display: none !important; }
+  #sndb { position: absolute; top: 0; left: 0; right: 0; z-index: 7; display: none; background: rgba(0,0,0,.85); color: #fff; font: 700 13px/40px Arial, Helvetica, sans-serif; text-align: center; cursor: pointer; letter-spacing: .5px; }
+  .ios #volrange { display: none; }
+  #fsbtn { position: fixed; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 44px; height: 44px; background: #000; border: 0; border-radius: 0; padding: 10px; cursor: pointer; box-sizing: border-box; }
+  #fsbtn svg { width: 100%; height: 100%; display: block; }
+  @media (max-width: 700px) { #fsbtn { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } }
   #tapplay { position: absolute; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.62); color: #fff; font: 700 17px Arial, Helvetica, sans-serif; letter-spacing: 1px; text-align: center; cursor: pointer; padding: 0 18px; box-sizing: border-box; }
   #vol { position: absolute; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; height: 40px; background: #000; color: #fff; }
   #volrange { width: 0; opacity: 0; margin: 0; padding: 0; transition: width .15s, opacity .15s; accent-color: #fff; height: 4px; }
@@ -42,14 +47,17 @@
   @media (orientation: landscape) { #who { height: 46px; padding: 0 10px; } #avatar { width: 36px; height: 36px; } #live { font-size: 14px; } .video { margin-top: 46px !important; width: min(100vw, calc((100vh - 46px) * 16 / 9 / (1 - var(--crop, 0)))) !important; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   #status { font-size: 0 !important; color: transparent !important; background: transparent !important; position: absolute !important; inset: 0 !important; transform: none !important; }
+  #status { font-size: 13px !important; color: #fff !important; text-align: center; padding-top: calc(50% + 30px); box-sizing: border-box; pointer-events: none; }
+  html.nolive #status { display: block !important; }
+  html.nolive #status::after { display: none !important; }
   #status::after, #spin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50% !important; animation: spin .9s linear infinite; box-sizing: border-box; }
-  #btns { position: fixed; left: 16px; bottom: 14px; z-index: 6; display: flex; gap: 12px; align-items: center; }
+  #btns { position: fixed; left: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; gap: 12px; align-items: center; }
   #btns { max-width: calc(100vw - 32px); }
-  #btns #minimsg { height: 38px; width: 140px; max-width: 180px; background: #000; color: #fff; border: 0; border-radius: 0; padding: 0 10px; font: 700 13px Arial, Helvetica, sans-serif; outline: none; box-sizing: border-box; flex: 0 1 auto; min-width: 90px; }
+  #btns #minimsg { height: 44px; width: 140px; max-width: 180px; background: #000; color: #fff; border: 0; border-radius: 0; padding: 0 10px; font: 700 13px Arial, Helvetica, sans-serif; outline: none; box-sizing: border-box; flex: 0 1 auto; min-width: 90px; }
   #btns #minimsg::placeholder { color: #999; }
-  @media (max-width: 700px) { #btns { gap: 8px; left: 10px; bottom: 10px; max-width: calc(100vw - 20px); } #btns #tip, #btns #gifb, #btns #hrtb, #btns #airbtn { min-width: 44px !important; padding: 0 8px !important; font-size: 12px !important; } #btns #minimsg { width: 110px; min-width: 80px; } }
+  @media (max-width: 700px) { #btns { gap: 8px; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); } #btns #tip, #btns #gifb, #btns #hrtb, #btns #airbtn { min-width: 44px !important; padding: 0 8px !important; font-size: 12px !important; } #btns #minimsg { width: 110px; min-width: 80px; } }
   #btns #tip, #btns #gifb, #btns #hrtb { background: rgba(0,0,0,.72) !important; }
-  #btns #tip, #btns #gifb, #btns #hrtb, #btns #airbtn { position: static !important; left: auto !important; bottom: auto !important; height: 38px !important; min-width: 64px; padding: 0 14px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13px Arial, Helvetica, sans-serif !important; letter-spacing: 1px; }
+  #btns #tip, #btns #gifb, #btns #hrtb, #btns #airbtn { position: static !important; left: auto !important; bottom: auto !important; height: 44px !important; min-width: 64px; padding: 0 14px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13px Arial, Helvetica, sans-serif !important; letter-spacing: 1px; }
   #btns #hrtb { display: none; }
   #btns #hrtb.on { display: inline-flex; }
   #tip { position: fixed; left: 16px; bottom: 14px; z-index: 6; background: #000; color: #fff; font: 700 13px Arial, Helvetica, sans-serif; letter-spacing: 1px; text-decoration: none; padding: 9px 14px; border-radius: 0; }
@@ -100,9 +108,10 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
 <div id="bands"></div>
 <a id="tip" href="https://zzzzz-games.github.io/don/" target="_blank" rel="noopener noreferrer">TIP</a>
 <input id="minimsg" maxlength="220" autocomplete="off" aria-label="Ecris un message au diffuseur">
+<button id="fsbtn" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2"/></svg></button>
 <div id="who"><div id="avatar"></div><div id="live"><i></i>LIVE</div></div>
 <div class="wrap">
-  <div class="video"><video id="v" playsinline autoplay muted></video><div id="tapplay" role="button"></div><div class="status" id="status">Connexion...</div><div id="vol"><input type="range" id="volrange" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button id="volbtn" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18 6a8.5 8.5 0 0 1 0 12l-1.4-1.4a6.5 6.5 0 0 0 0-9.2z"/><path class="x" d="M15 9.4 16.4 8l2.1 2.1L20.6 8 22 9.4l-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></button></div></div>
+  <div class="video"><video id="v" playsinline autoplay muted></video><div id="sndb" role="button">SON COUPÉ — TOUCHER POUR ACTIVER LE SON</div><div id="tapplay" role="button"></div><div class="status" id="status">Connexion...</div><div id="vol"><input type="range" id="volrange" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button id="volbtn" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18 6a8.5 8.5 0 0 1 0 12l-1.4-1.4a6.5 6.5 0 0 0 0-9.2z"/><path class="x" d="M15 9.4 16.4 8l2.1 2.1L20.6 8 22 9.4l-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></button></div></div>
   <div class="bar"><button id="snd" class="sec" style="display:none">Activer le son</button><span id="info"></span></div>
   <div class="chat">
     <div class="log" id="log"></div>
@@ -144,10 +153,15 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
     var tp = document.getElementById("tapplay"), tpT0 = Date.now();
     function tpaint() { var s = v.srcObject, st = (document.getElementById("status") || {}).textContent || "";
       if (s && (v.paused || v.readyState < 2)) { tp.textContent = "\u25B6 TOUCHER POUR VOIR LE LIVE"; tp.style.display = "flex"; }
-      else if (!s && Date.now() - tpT0 > 8000 && !/termin|retir/.test(st)) { tp.textContent = "PAS D'IMAGE ? TOUCHER POUR REESSAYER"; tp.style.display = "flex"; }
+      else if (!s && Date.now() - tpT0 > 8000 && !/termin|retir/.test(st)) { tp.textContent = "PAS D'IMAGE ? TOUCHER POUR R\u00c9ESSAYER"; tp.style.display = "flex"; }
       else { tp.style.display = "none"; } }
     tp.onclick = function () { if (v.srcObject) { userMuted = false; v.muted = false; if (v.volume === 0) { v.volume = 0.8; sl.value = 0.8; } v.play().catch(function () { v.muted = true; v.play().catch(function () {}); }); paint(); } else { location.reload(); } };
     setInterval(tpaint, 1000); tpaint();
+    var sndb = document.getElementById("sndb");
+    sndb.onclick = function () { userMuted = false; v.muted = false; if (v.volume === 0) { v.volume = 0.8; sl.value = 0.8; } v.play().catch(function () {}); paint(); };
+    setInterval(function () { sndb.style.display = (v.srcObject && v.muted && !v.paused && v.readyState >= 2) ? "block" : "none"; }, 1000);
+    if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.documentElement.classList.add("ios");
+
     setInterval(chk, 1500); ["playing", "pause", "emptied", "ended"].forEach(function (e) { v.addEventListener(e, chk); }); chk();
   })();
 </script>
@@ -155,7 +169,7 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
   /* MINI MESSAGE : petit champ dans la rangee du bas. 1re saisie = pseudo (garde), ensuite Entree envoie au chat du live (meme canal que zchat : 200 car. max, 1 msg / 3 s, pas de HTML). Reponse du diffuseur en voix sur le live. */
   (function () { var mi = document.getElementById("minimsg"); if (!mi) return;
     function savedName() { try { return localStorage.getItem("zzName") || ""; } catch (e) { return ""; } }
-    function paintPh() { mi.placeholder = savedName() ? "Ecris-lui..." : "Ton pseudo, puis Entree"; }
+    function paintPh() { mi.placeholder = savedName() ? "\u00c9cris-lui..." : "Ton pseudo, puis Entr\u00e9e"; }
     paintPh();
     mi.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault();
       var v = mi.value.replace(/\s+/g, " ").trim(); if (!v) return;
@@ -167,13 +181,24 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
     });
   })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script>
+  /* ALERTES NAVIGATEUR : navigateur integre (Instagram/Facebook/Messenger/Line) -> ouvrir dans Chrome/Safari ; supabase bloque -> conseil bloqueur. ?cd=ms pour tester le delai. */
+  (function () { var ua = navigator.userAgent;
+    function bar(t, bg, cls) { if (document.querySelector("." + cls)) return; var d = document.createElement("div"); d.className = "wvbar " + cls; d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:60;background:" + bg + ";color:#fff;font:700 14px Arial,Helvetica,sans-serif;padding:10px 38px 10px 14px;text-align:center"; d.textContent = t; var x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", "Fermer"); x.style.cssText = "position:absolute;right:6px;top:6px;background:#000;color:#fff;border:0;font:700 14px Arial,Helvetica,sans-serif;padding:4px 10px;cursor:pointer"; x.onclick = function () { if (d.parentNode) d.parentNode.removeChild(d); }; d.appendChild(x); document.body.appendChild(d); }
+    if (/Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua)) bar("Pour voir le live : ouvre ce lien dans Chrome ou Safari (menu ⋯ en haut, 'Ouvrir dans le navigateur').", "#8a6d12", "wv-inapp");
+    var cd = parseInt(new URLSearchParams(location.search).get("cd")) || 15000;
+    setTimeout(function () { if (!window.supabase) bar("Connexion impossible : désactive ton bloqueur de pubs ou change de navigateur.", "#c00", "wv-nosupa"); }, cd);
+    var fsb = document.getElementById("fsbtn");
+    if (fsb) fsb.onclick = function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {} };
+  })();
+</script>
+<script src="supabase.umd.js?v=1" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="../direct/auth.js?v=3"></script>
 <script src="../direct/keys.js?v=3"></script>
 <script src="../direct/common.js?v=3"></script>
 <script src="../direct/rtc.js?v=14"></script>
 <script>var LINKS = [{t: "Jeux", u: "https://zzzzz-games.github.io/"}];</script>
-<script src="../direct/viewer.js?v=12"></script>
+<script src="../direct/viewer.js?v=13"></script>
 <script src="chat.js?v=7"></script>
 <script src="allo.js?v=3"></script>
 <script src="gkey.js?v=3"></script>
