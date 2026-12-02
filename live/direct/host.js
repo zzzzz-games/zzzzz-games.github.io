@@ -204,7 +204,8 @@
       if (sel.style.display === "none") {
         var t0 = await navigator.mediaDevices.getUserMedia({ audio: true }); t0.getTracks().forEach(function (t) { t.stop(); });
         var devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === "audioinput"; });
-        sel.innerHTML = devs.map(function (d) { return '<option value="' + d.deviceId + '">' + (d.label || "Entree") + '</option>'; }).join("");
+        sel.innerHTML = "";
+        devs.forEach(function (d) { var op = document.createElement("option"); op.value = d.deviceId; op.textContent = d.label || "Entree"; sel.appendChild(op); });
         sel.style.display = "inline-block"; this.textContent = "Utiliser cette entree"; return;
       }
       var a = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: sel.value }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
