@@ -16,6 +16,7 @@
 - [x] VU-mètres, limiteur, test de son, alerte de silence. **Fait**
 - [x] Panneau Santé : valeurs plausibles, mise à jour chaque seconde. **Fait**
 - [x] Modération : retirer, bloquer, mode lent, mots interdits, effacer tout. **Fait**
+- [x] Filtre image NEGATIF/THERMIQUE : vérifié au pixel près sur la piste de sortie (rouge→cyan en négatif, orange dominant en thermique, retour à l'identique, écran PAUSE non filtré), bouton cycle complet, choix conservé après rechargement, zéro erreur JS. **Fait** (9 tests automatisés)
 - [x] Mode téléphone diffuseur : sans partage d'écran (mobile), démarrage caméra+micro automatique, flux reçu par un spectateur, PARLER et radio fonctionnels dans ce mode, chemin PC (partage d'écran) non régressé. **Fait** (tests automatisés caméra factice ; à valider une fois sur vrai téléphone Android Brave avant l'émission)
 - [x] Mode radio (appel spectateur) : file d'attente, acceptation, un seul à l'antenne, mixage dans le live, Muet/Couper immédiat, Raccrocher, anti-spam 60 s, onde d'antenne chez tous les spectateurs, nettoyage à l'arrêt du live. **Fait** (11 tests automatisés ; à reconfirmer en conditions réelles téléphone↔PC)
 - [x] PARLER (push-to-talk) : micro dédié muet par défaut, à l'antenne au maintien (bouton et touche T), musique non affectée, réinitialisé à l'arrêt du live. **Fait**
