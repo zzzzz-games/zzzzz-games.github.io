@@ -27,6 +27,12 @@
 - Courbes sur 60 s : vert = débit envoyé, rouge = délai (RTT).
 - La ligne de détails se met à jour chaque seconde : **débit envoyé**, **FPS envoyés**, **perte de paquets**, **pire RTT**, **CPU limité**, **upload disponible**, **spectateurs direct / relais**. Une valeur passe en rouge quand elle dépasse son seuil.
 
+## Qualité (panneau QUALITÉ)
+- Laisse le mode sur **Auto (recommandé)** : le site choisit tout seul le bon palier selon ton upload.
+- **Manuel** ne sert que si tu sais ce que tu fais : tu choisis le palier toi-même (Max, Haut, Moyen, Bas, Secours).
+- **Type de contenu** : Équilibre par défaut, **Mouvement** pour un concert, **Netteté** pour une image calme.
+- La ligne "Palier" te dit ce qui est appliqué en ce moment et combien de spectateurs HD ton upload peut tenir.
+
 ## Spectateurs (panneau SPECTATEURS)
 - Tu vois chaque spectateur : qualité reçue, débit, délai, pertes, connexion directe ou relais.
 - **Retirer** : déconnecte la personne (elle peut revenir).
@@ -77,3 +83,8 @@ Partage le lien spectateur seulement aux personnes invitées.
 5. Si ça saccade quelque part : touche **S** (son seul) le temps que ça revienne.
 6. À la fin : bouton **Copier le journal**, colle-le quelque part et garde-le.
 Si tout tient 2h, tu es prêt.
+
+## Voir aussi
+- **TESTS.md** : ce qui est vérifié automatiquement et ce qui reste à confirmer pendant un vrai live.
+- **KNOWN_ISSUES.md** : la liste honnête de ce qui reste imparfait.
+- **CHANGELOG.md** : l'historique des ajouts, lot par lot.
