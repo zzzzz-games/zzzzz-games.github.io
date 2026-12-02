@@ -30,7 +30,9 @@ var ZZRTC = (function () {
 
   function host(o) {
     var views = {}, stream = null, sg;
-    var vidOff = false;
+    var vidOff = false, blocked = {};
+    try { (JSON.parse(localStorage.getItem("zzHostBlock") || "[]") || []).forEach(function (x) { blocked[String(x).slice(0, 24)] = 1; }); } catch (e) {}
+    function saveBlocked() { try { localStorage.setItem("zzHostBlock", JSON.stringify(Object.keys(blocked))); } catch (e) {} }
     function count() { return Object.keys(views).filter(function (k) { return views[k].open; }).length; }
     function bc(m) { Object.keys(views).forEach(function (k) { var d = views[k].dc; if (d && d.readyState === "open") d.send(JSON.stringify(m)); }); }
     function log(t) { if (o.onLog) o.onLog(t); }
@@ -103,7 +105,7 @@ var ZZRTC = (function () {
     }
     function onSig(m) {
       if (!m) return;
-      if (m.t === "join" && typeof m.from === "string") { if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
+      if (m.t === "join" && typeof m.from === "string") { if (blocked[m.from]) return; if (count() < (window.ZZABR ? ZZABR.maxViewers() : 40)) make(m.from); return; }
       if (m.to !== "host") return;
       var v = views[m.from]; if (!v) return;
       if (m.t === "answer") {
@@ -136,6 +138,14 @@ var ZZRTC = (function () {
     tick(function () { if (window.ZZABR) ZZABR.tick(); Object.keys(views).forEach(function (k) { var v = views[k]; if (v.open && v.dc) { try { v.dc.send(JSON.stringify({ t: "hb", ts: Date.now() })); } catch (e) {} } }); }, 2000);
     return {
       broadcast: bc, count: count,
+      viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "" }; }); },
+      blockedList: function () { return Object.keys(blocked); },
+      kick: function (id) { var v = views[id]; if (v) { log("spectateur " + id.slice(0, 4) + " : retire par le diffuseur"); drop(id, v); } },
+      block: function (id) {
+        blocked[id] = 1; saveBlocked(); var v = views[id];
+        if (v) { try { if (v.dc && v.dc.readyState === "open") v.dc.send(JSON.stringify({ t: "banned" })); } catch (e) {} log("spectateur " + id.slice(0, 4) + " : bloque par le diffuseur"); var vv = v; setTimeout(function () { drop(id, vv); }, 400); }
+      },
+      unblock: function (id) { delete blocked[id]; saveBlocked(); },
       setVideo: function (on) {
         vidOff = !on; var vt = stream && stream.getVideoTracks()[0];
         Object.keys(views).forEach(function (k) { vsend(views[k].pc, on ? (vt || null) : null); });
@@ -154,9 +164,9 @@ var ZZRTC = (function () {
   }
 
   function viewer(o) {
-    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0;
+    var id = rid(), pc = null, dc = null, open = false, pend = [], sg, since = 0, cands = [], lastOffer = "", answer = null, ansSent = false, weakSince = 0, lastHb = 0, banned = false;
     function reset() { try { pc && pc.close(); } catch (e) {} pc = null; dc = null; open = false; pend = []; since = 0; cands = []; lastOffer = ""; answer = null; }
-    function join() { since = Date.now(); sg.send({ t: "join", from: id }); }
+    function join() { if (banned) return; since = Date.now(); sg.send({ t: "join", from: id }); }
     function mk() {
       pc = new RTCPeerConnection(ICE); ansSent = false; var me = pc;
       pc.onicecandidate = function (e) { if (e.candidate && ansSent && pc === me) sg.send({ t: "ice", to: "host", from: id, c: e.candidate }); };
@@ -165,8 +175,8 @@ var ZZRTC = (function () {
       pc.ondatachannel = function (e) {
         dc = e.channel;
         dc.onopen = function () { open = true; o.onOpen(); };
-        dc.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m && m.t === "hb") { lastHb = Date.now(); return; } try { o.onData(m); } catch (x) {} };
-        dc.onclose = function () { open = false; o.onClosed(); reset(); };
+        dc.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (x) { return; } if (m && m.t === "hb") { lastHb = Date.now(); return; } if (m && m.t === "banned") { banned = true; if (o.onBanned) o.onBanned(); reset(); return; } try { o.onData(m); } catch (x) {} };
+        dc.onclose = function () { open = false; if (banned) { reset(); return; } o.onClosed(); reset(); };
       };
       pc.onconnectionstatechange = function () { if (pc && pc.connectionState === "failed") { o.onClosed(); reset(); } };
       pc.oniceconnectionstatechange = function () { if (pc && pc.iceConnectionState === "disconnected") { if (!weakSince) weakSince = Date.now(); if (o.onWeak) o.onWeak(); } else if (pc && pc.iceConnectionState === "connected") { weakSince = 0; if (o.onGood) o.onGood(); } };
