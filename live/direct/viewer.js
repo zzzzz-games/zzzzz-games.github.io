@@ -71,7 +71,19 @@
       if (m.t === "chat") addLine(log, String(m.n || "").slice(0, 20) + ": ", String(m.x || "").slice(0, 300));
       else if (m.t === "mode") document.documentElement.classList.toggle("audioonly", m.m === "audio");
       else if (m.t === "count") info.textContent = m.n + (m.n > 1 ? " spectateurs" : " spectateur");
-    }
+    },
+    callMic: async function () {
+      try {
+        var a = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        return a.getAudioTracks()[0] || null;
+      } catch (e) { return null; }
+    },
+    onCallState: function (s, pos) {
+      airGotSt = true;
+      airState = s; airPos = pos | 0; paintAirBtn();
+      if (s === "onair") addLine(log, "", "Tu es a l'antenne : parle, tout le monde t'entend.", true);
+    },
+    onAirInfo: onAirInfo
   });
   snd.onclick = function () { setMuted(!v.muted); };
   window.__zz = { pc: function () { return rtc.pc(); } };
@@ -97,6 +109,61 @@
       qualEl.style.display = "block";
     } catch (e) {}
   }, 2000);
+  /* ---- Mode radio : demander l'antenne, parler en direct quand le diffuseur accepte. Rien d'audible avant son acceptation. ---- */
+  var airState = "off", airPos = 0, airGotSt = false;
+  function paintAirBtn() {
+    var b = document.getElementById("airbtn"); if (!b) return;
+    if (airState === "onair") { b.textContent = "Raccrocher"; b.style.background = "#c00"; }
+    else if (airState === "on") { b.textContent = "Connexion antenne..."; b.style.background = "#777"; }
+    else if (airState === "wait") { b.textContent = airPos > 0 ? "En file (position " + airPos + ") - annuler" : "Demande envoyee... - annuler"; b.style.background = "#8a6d12"; }
+    else { b.textContent = "Passer a l'antenne"; b.style.background = "#ff3d0a"; }
+  }
+  /* Onde de la voix de l'intervenant, affichee sur la banderole noire (#who) chez tous les spectateurs */
+  var who = document.getElementById("who"), wave = null, waveCtx = null, waveHist = [], waveRaf = 0;
+  function waveMake() {
+    if (wave || !who) return;
+    wave = document.createElement("div"); wave.id = "airwave";
+    wave.style.cssText = "margin-left:auto;display:none;align-items:center;gap:8px;color:#fff;font:700 12px Arial,Helvetica,sans-serif;letter-spacing:.5px";
+    var lb = document.createElement("span"); lb.id = "airwave-lb";
+    var cv = document.createElement("canvas"); cv.width = 96; cv.height = 26; cv.style.background = "#000";
+    wave.appendChild(lb); wave.appendChild(cv); who.appendChild(wave);
+    waveCtx = cv.getContext("2d"); waveHist = []; for (var i = 0; i < 24; i++) waveHist.push(0);
+  }
+  function waveDraw() {
+    waveRaf = requestAnimationFrame(waveDraw);
+    if (!waveCtx) return;
+    var cv = waveCtx.canvas;
+    waveCtx.fillStyle = "#000"; waveCtx.fillRect(0, 0, cv.width, cv.height);
+    waveCtx.fillStyle = "#ff3d0a";
+    for (var i = 0; i < 24; i++) { var h = Math.max(2, waveHist[i] * (cv.height - 2)); waveCtx.fillRect(i * 4, (cv.height - h) / 2, 3, h); }
+  }
+  function waveShow(name) {
+    waveMake(); if (!wave) return;
+    document.getElementById("airwave-lb").textContent = "ANTENNE" + (name ? " : " + String(name).slice(0, 14) : "");
+    wave.style.display = "flex";
+    if (!waveRaf) waveDraw();
+  }
+  function waveHide() { if (wave) wave.style.display = "none"; if (waveRaf) { cancelAnimationFrame(waveRaf); waveRaf = 0; } }
+  function onAirInfo(m) {
+    if (!m) return;
+    if (m.t === "callon") waveShow(m.n);
+    else if (m.t === "calloff") waveHide();
+    else if (m.t === "calllvl") { if (waveCtx) { waveHist.push(Math.max(0, Math.min(1, +m.v || 0))); waveHist.shift(); } }
+  }
+  (function () {
+    var row = textEl.parentNode; if (!row) return;
+    var b = document.createElement("button"); b.id = "airbtn"; b.type = "button";
+    b.style.cssText = "font:700 13px Arial,Helvetica,sans-serif;color:#fff;border:0;border-radius:0;padding:0 12px;cursor:pointer;background:#ff3d0a";
+    row.appendChild(b); paintAirBtn();
+    b.onclick = function () {
+      if (airState === "off") {
+        if (!rtc.isOpen()) return;
+        rtc.callAsk(nameEl.value.trim() || "Anonyme");
+        airState = "wait"; airPos = 0; airGotSt = false; paintAirBtn();
+        setTimeout(function () { if (airState === "wait" && !airGotSt) { airState = "off"; paintAirBtn(); } }, 8000);
+      } else { rtc.callBye(); airState = "off"; paintAirBtn(); }
+    };
+  })();
   function send() {
     var x = textEl.value.trim(), n = (nameEl.value.trim() || "Anonyme").slice(0, 20);
     if (!x || !rtc.isOpen()) return;
