@@ -1,7 +1,7 @@
   var v = document.getElementById("v"), st = document.getElementById("status"), log = document.getElementById("log");
   var info = document.getElementById("info"), ai = document.getElementById("audioinfo");
   var test = new URLSearchParams(location.search).get("test") === "1";
-  var rtc = null, stream = null, privKey = null;
+  var rtc = null, stream = null, privKey = null, dispStream = null;
   var ck = { supa: false, cle: false, son: false };
   var jLines = [];
   function renderCk() {
@@ -309,12 +309,15 @@
     }, 500);
   })();
 
-  /* ---------- alertes navigateur : permission demandee au clic, jamais au chargement ; notifications seulement quand le diffuseur est sur un autre onglet ---------- */
+  /* ---------- alertes : notifications navigateur (service worker pour Android) + bip et vibration dans la page ---------- */
   (function () {
     var btn = document.getElementById("notifbtn"); if (!btn) return;
     var on = false, lastN = 0, lastScore = 100, lastMove = 0, lastSent = {};
     try { on = localStorage.getItem("zzNotif") === "1"; } catch (e) {}
+    /* mini service worker : obligatoire pour les notifications systeme sur Android (Chrome/Brave), inoffensif ailleurs */
+    if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {} }
     function ok() { return on && !!window.Notification && Notification.permission === "granted"; }
+    function soundOn() { try { return localStorage.getItem("zzGAlert") !== "0"; } catch (e) { return true; } }
     function paint() {
       if (!window.Notification) { btn.textContent = "Alertes navigateur : non supportees"; btn.disabled = true; return; }
       btn.textContent = ok() ? "Alertes navigateur : OUI" : "Alertes navigateur : NON";
@@ -331,18 +334,33 @@
     function notify(title, body) {
       if (!ok() || !document.hidden) return;
       var now = Date.now(); if (lastSent[title] && now - lastSent[title] < 60000) return; lastSent[title] = now;
-      try { new Notification("ZZzzz LIVE - " + title, { body: body, tag: "zz" + title.replace(/\s/g, "") }); } catch (e) {}
-    }
-    setInterval(function () {
-      if (!ok()) return;
-      var live = false, n = lastN;
+      var opts = { body: body, tag: "zz" + title.replace(/\s/g, "") };
       try {
-        live = document.getElementById("stop").style.display !== "none";
-        var m = (document.getElementById("info").textContent || "").match(/\d+/); if (m) n = parseInt(m[0], 10);
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(function (reg) { reg.showNotification("ZZzzz LIVE - " + title, opts); }).catch(function () {});
+        } else { new Notification("ZZzzz LIVE - " + title, opts); }
       } catch (e) {}
+    }
+    window.ZZ_NOTIFY = notify;
+    /* bip + vibration : marchent sur Android sans permission, regles par l'interrupteur Alertes du panneau GIFs */
+    var ac2 = null;
+    function beep2(n) {
+      if (!soundOn()) return;
+      try {
+        ac2 = ac2 || new (window.AudioContext || window.webkitAudioContext)(); if (ac2.state === "suspended") ac2.resume();
+        for (var i = 0; i < n; i++) {
+          var o = ac2.createOscillator(), g = ac2.createGain(); o.type = "square"; o.frequency.value = 880;
+          var t0 = ac2.currentTime + i * 0.32;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.setValueAtTime(0.06, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25);
+          o.connect(g); g.connect(ac2.destination); o.start(t0); o.stop(t0 + 0.26);
+        }
+      } catch (e) {}
+    }
+    function buzz(p) { if (!soundOn()) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+    function onCount(n, live) {
       if (live) {
-        if (n > lastN) notify("Spectateur en plus", n + " spectateur(s) te regardent.");
-        else if (n < lastN) notify("Spectateur en moins", "Il reste " + n + " spectateur(s).");
+        if (n > lastN) { notify("Spectateur en plus", n + " spectateur(s) te regardent."); beep2(1); buzz(150); }
+        else if (n < lastN) { notify("Spectateur en moins", "Il reste " + n + " spectateur(s)."); beep2(2); buzz([80, 60, 80]); }
         var se = document.querySelector("#hud b");
         var mm = se && se.textContent.match(/(\d+)\/100/);
         var sc = mm ? parseInt(mm[1], 10) : 100;
@@ -353,8 +371,83 @@
         if (lastMove && Date.now() - lastMove > 10000) notify("Plus de son", "Aucun son detecte depuis 10 secondes. Verifie ta source audio.");
       }
       lastN = n;
+    }
+    setInterval(function () {
+      var live = false, n = lastN;
+      try {
+        live = document.getElementById("stop").style.display !== "none";
+        var m = (document.getElementById("info").textContent || "").match(/\d+/); if (m) n = parseInt(m[0], 10);
+      } catch (e) {}
+      onCount(n, live);
     }, 4000);
+    if (/[?&]test=1/.test(location.search)) window.__zzCount = onCount;
     paint();
+  })();
+
+  /* ---------- bandeaux d'avertissement sur la page : upload trop faible, quota relais presque epuise ---------- */
+  (function () {
+    var lastToast = {};
+    function toast(msg, crit) {
+      var now = Date.now(); if (lastToast[msg] && now - lastToast[msg] < 600000) return; lastToast[msg] = now;
+      var box = document.getElementById("zztoasts");
+      if (!box) {
+        box = document.createElement("div"); box.id = "zztoasts";
+        box.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:6px;max-width:90vw";
+        document.body.appendChild(box);
+      }
+      while (box.children.length >= 3) box.removeChild(box.firstChild);
+      var d = document.createElement("div");
+      d.style.cssText = "background:#111;color:#fff;font:13px Arial,sans-serif;padding:10px 14px;border-left:5px solid " + (crit ? "#c00" : "#e07b00") + ";box-shadow:0 2px 8px rgba(0,0,0,.4)";
+      d.textContent = msg;
+      box.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 8000);
+    }
+    window.ZZTOAST = toast;
+
+    /* quota relais : estimation locale des Mo envoyes via le relais ce mois-ci (le compte gratuit en offre environ 500) */
+    var QUOTA_MB = 500, WARN1 = 400, WARN2 = 480;
+    function monthKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1); }
+    function relayGet() {
+      try {
+        var o = JSON.parse(localStorage.getItem("zzRelay") || "{}");
+        if (o.month !== monthKey()) o = { month: monthKey(), mb: 0 };
+        return o;
+      } catch (e) { return { month: monthKey(), mb: 0 }; }
+    }
+    function relaySave(o) { try { localStorage.setItem("zzRelay", JSON.stringify(o)); } catch (e) {} }
+    function liveOn() { return document.getElementById("stop").style.display !== "none"; }
+
+    var lastCapIdx = -1;
+    function checkSnap(snap, secs) {
+      if (!snap || !liveOn()) return;
+      /* upload trop faible : le palier auto a du descendre a Moyen ou pire */
+      if (snap.mode === "auto" && snap.tierCap) {
+        var idx = ZZABR.tiers().indexOf(snap.tierCap);
+        if (idx >= 2 && idx > lastCapIdx) {
+          var n = snap.viewers.length;
+          toast("Upload trop faible pour " + n + " spectateur(s) en haute qualite : passage automatique en " + snap.tierCap + ".", false);
+          if (window.ZZ_NOTIFY) ZZ_NOTIFY("Upload trop faible", "Passage automatique en " + snap.tierCap + " pour " + n + " spectateur(s). Ferme ce qui utilise ta connexion.");
+        }
+        if (idx >= 0) lastCapIdx = idx;
+      }
+      /* quota relais : cumul local des Mo envoyes via le relais TURN */
+      var add = 0;
+      snap.viewers.forEach(function (v) { if (v.relay && v.kbps) add += v.kbps * 1000 / 8 * secs; });
+      if (add > 0) {
+        var o = relayGet(); o.mb += add / 1048576; relaySave(o);
+        if (o.mb >= WARN2 && !o.w2) {
+          o.w2 = 1; relaySave(o);
+          toast("Quota relais bientot epuise : environ " + Math.round(o.mb) + " Mo sur ~" + QUOTA_MB + " Mo gratuits ce mois-ci. Passe en mode YouTube pour les gros lives.", true);
+          if (window.ZZ_NOTIFY) ZZ_NOTIFY("Quota relais bientot epuise", Math.round(o.mb) + " Mo utilises sur ~" + QUOTA_MB + " Mo gratuits ce mois-ci.");
+        } else if (o.mb >= WARN1 && !o.w1) {
+          o.w1 = 1; relaySave(o);
+          toast("Quota relais presque epuise : environ " + Math.round(o.mb) + " Mo sur ~" + QUOTA_MB + " Mo gratuits ce mois-ci. Les spectateurs lointains restent en qualite reduite.", false);
+          if (window.ZZ_NOTIFY) ZZ_NOTIFY("Quota relais presque epuise", Math.round(o.mb) + " Mo utilises sur ~" + QUOTA_MB + " Mo gratuits ce mois-ci.");
+        }
+      }
+    }
+    setInterval(function () { if (window.ZZABR) checkSnap(ZZABR.snapshot(), 4); }, 4000);
+    if (/[?&]test=1/.test(location.search)) window.__zzCheckSnap = checkSnap;
   })();
 
   /* ---------- panneau QUALITE : mode auto/manuel, palier, type de contenu ---------- */
