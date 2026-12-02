@@ -37,7 +37,7 @@
   function setNolive(b) { document.documentElement.classList.toggle("nolive", !!b); }
   setNolive(true); /* par defaut "pas de live" (ZZZ); le rond de chargement n'apparait que quand le host repond (offre recue) */
   setStatus("Connexion...");
-  rtc = ZZRTC.viewer({
+  if (window.supabase) rtc = ZZRTC.viewer({
     onServer: function (ok) { if (ok) setStatus("Connexion au live..."); else setStatus("Connexion au serveur..."); },
     onOpen: function () {
       setStatus(v.srcObject ? "" : "Le live n'a pas encore commence. Reste sur la page.");
