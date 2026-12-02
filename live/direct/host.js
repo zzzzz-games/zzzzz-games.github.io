@@ -309,6 +309,54 @@
     }, 500);
   })();
 
+  /* ---------- alertes navigateur : permission demandee au clic, jamais au chargement ; notifications seulement quand le diffuseur est sur un autre onglet ---------- */
+  (function () {
+    var btn = document.getElementById("notifbtn"); if (!btn) return;
+    var on = false, lastN = 0, lastScore = 100, lastMove = 0, lastSent = {};
+    try { on = localStorage.getItem("zzNotif") === "1"; } catch (e) {}
+    function ok() { return on && !!window.Notification && Notification.permission === "granted"; }
+    function paint() {
+      if (!window.Notification) { btn.textContent = "Alertes navigateur : non supportees"; btn.disabled = true; return; }
+      btn.textContent = ok() ? "Alertes navigateur : OUI" : "Alertes navigateur : NON";
+    }
+    btn.onclick = function () {
+      if (!window.Notification) return;
+      if (ok()) { on = false; try { localStorage.setItem("zzNotif", "0"); } catch (e) {} paint(); return; }
+      Notification.requestPermission().then(function (prm) {
+        on = prm === "granted";
+        try { localStorage.setItem("zzNotif", on ? "1" : "0"); } catch (e) {}
+        paint();
+      });
+    };
+    function notify(title, body) {
+      if (!ok() || !document.hidden) return;
+      var now = Date.now(); if (lastSent[title] && now - lastSent[title] < 60000) return; lastSent[title] = now;
+      try { new Notification("ZZzzz LIVE - " + title, { body: body, tag: "zz" + title.replace(/\s/g, "") }); } catch (e) {}
+    }
+    setInterval(function () {
+      if (!ok()) return;
+      var live = false, n = lastN;
+      try {
+        live = document.getElementById("stop").style.display !== "none";
+        var m = (document.getElementById("info").textContent || "").match(/\d+/); if (m) n = parseInt(m[0], 10);
+      } catch (e) {}
+      if (live) {
+        if (n > lastN) notify("Spectateur en plus", n + " spectateur(s) te regardent.");
+        else if (n < lastN) notify("Spectateur en moins", "Il reste " + n + " spectateur(s).");
+        var se = document.querySelector("#hud b");
+        var mm = se && se.textContent.match(/(\d+)\/100/);
+        var sc = mm ? parseInt(mm[1], 10) : 100;
+        if (sc < 50 && lastScore >= 50) notify("Sante du live en rouge", "Ouvre la page du live : un reglage peut aider (touche S = son seul).");
+        lastScore = sc;
+        var lvl = document.getElementById("lvl");
+        if (lvl && lvl.textContent.replace(/[^|]/g, "").length > 0) lastMove = Date.now();
+        if (lastMove && Date.now() - lastMove > 10000) notify("Plus de son", "Aucun son detecte depuis 10 secondes. Verifie ta source audio.");
+      }
+      lastN = n;
+    }, 4000);
+    paint();
+  })();
+
   /* ---------- panneau QUALITE : mode auto/manuel, palier, type de contenu ---------- */
   (function () {
     var qm = document.getElementById("qmode"), qt = document.getElementById("qtier"), qc = document.getElementById("qcontent"), qcur = document.getElementById("qcur");
