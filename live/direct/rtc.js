@@ -97,6 +97,7 @@ var ZZRTC = (function () {
         var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (!m) return;
         if (m.t === "hello" && typeof m.nonce === "string" && m.nonce.length < 64 && o.sign) { v.dc.send(JSON.stringify({ t: "auth", sig: await o.sign("zz-live:" + m.nonce) })); try { var av = o.avatar && o.avatar(); if (av) v.dc.send(JSON.stringify({ t: "avatar", d: av })); var bg = o.bg && o.bg(); if (bg) v.dc.send(JSON.stringify({ t: "bg", d: bg })); var bn = o.ban && o.ban(); if (bn) v.dc.send(JSON.stringify({ t: "ban", d: bn })); } catch (e) {} return; }
+        if (m.t === "vq") { v.vq = { fps: +m.fps || 0, loss: +m.loss || 0, jit: +m.jit || 0, at: Date.now() }; return; }
         if (m.t !== "chat") return;
         if (Date.now() - v.last < 800) return; v.last = Date.now();
         var n = String(m.n || "Anonyme").slice(0, 20), x = String(m.x || "").slice(0, 300);
@@ -138,7 +139,7 @@ var ZZRTC = (function () {
     tick(function () { if (window.ZZABR) ZZABR.tick(); Object.keys(views).forEach(function (k) { var v = views[k]; if (v.open && v.dc) { try { v.dc.send(JSON.stringify({ t: "hb", ts: Date.now() })); } catch (e) {} } }); }, 2000);
     return {
       broadcast: bc, count: count,
-      viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "" }; }); },
+      viewers: function () { return Object.keys(views).map(function (id) { var v = views[id]; return { id: id, open: v.open, abr: (v.pc && v.pc.__abrId) || "", vq: v.vq || null }; }); },
       blockedList: function () { return Object.keys(blocked); },
       kick: function (id) { var v = views[id]; if (v) { log("spectateur " + id.slice(0, 4) + " : retire par le diffuseur"); drop(id, v); } },
       block: function (id) {
