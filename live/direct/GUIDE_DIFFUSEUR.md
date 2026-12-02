@@ -39,6 +39,8 @@
 - **Bloquer** : elle ne peut plus revenir tant que tu ne la débloques pas. Elle voit "Tu as été retiré de ce live par le diffuseur."
 - Les bloqués sont listés en bas du panneau, bouton **Débloquer** pour les réadmettre. La liste est gardée dans ton navigateur.
 
+- **Muet chat** (bouton dans le panneau SPECTATEURS) : le spectateur regarde toujours, mais ses messages n'apparaissent plus. **Rétablir chat** pour annuler. Le muet vaut pour sa session en cours ; pour du durable, utilise **Bloquer**.
+
 ## Chat (modération)
 - **Épingler** : garde un message en haut du chat pour tout le monde (ex. le lien de don).
 - **Mode lent** : NON / 10 s / 30 s entre deux messages d'un même spectateur.
