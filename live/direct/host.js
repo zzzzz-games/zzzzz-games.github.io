@@ -15,6 +15,7 @@
     document.getElementById("bgbtn").onclick = function () { f.value = ""; f.click(); };
     document.getElementById("bgdef").onclick = function () {
       try { localStorage.removeItem("zzBg"); localStorage.removeItem("zzBan"); } catch (e) {}
+      if (window.ZZSCENES) ZZSCENES.setBg("");
       if (rtc) { rtc.broadcast({ t: "bg", d: "" }); rtc.broadcast({ t: "ban", d: "" }); }
       msg.textContent = "Fond et banniere par defaut restaures.";
     };
@@ -27,6 +28,7 @@
         var q = 0.8, d = cv.toDataURL("image/jpeg", q); while (d.length > 400000 && q > 0.3) { q -= 0.1; d = cv.toDataURL("image/jpeg", q); }
         URL.revokeObjectURL(u);
         try { localStorage.setItem("zzBg", d); localStorage.setItem("zzBan", d); } catch (e) { msg.textContent = "Image trop lourde pour ce navigateur."; return; }
+        if (window.ZZSCENES) ZZSCENES.setBg(d);
         if (rtc) { rtc.broadcast({ t: "bg", d: d }); rtc.broadcast({ t: "ban", d: d }); }
         msg.textContent = "Image appliquee chez les spectateurs (" + Math.round(d.length / 1024) + " Ko).";
       };
@@ -96,9 +98,21 @@
     var out = ZZAUDIO.outTrack(); if (!out) return;
     stream.removeTrack(at[0]); stream.addTrack(out);
   }
+  var dispStream = null;
   document.getElementById("start").onclick = async function () {
     try { stream = await getStream(); } catch (e) { setStatus("Partage annule ou refuse."); return; }
     initRtc();
+    if (window.ZZSCENES && !test && stream.getVideoTracks().length) {
+      dispStream = stream;
+      ZZSCENES.add("screen", dispStream.getVideoTracks()[0]);
+      try { ZZSCENES.setBg(localStorage.getItem("zzBg") || ""); } catch (e) {}
+      ZZSCENES.setScene("ecran");
+      var out = new MediaStream();
+      out.addTrack(ZZSCENES.outTrack());
+      dispStream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+      stream = out;
+      showSceneBar();
+    }
     mixInto(stream);
     v.srcObject = stream; setStatus("");
     var hasAudio = stream.getAudioTracks().length > 0;
@@ -108,8 +122,50 @@
     document.getElementById("start").style.display = "none"; document.getElementById("stop").style.display = "inline-block"; document.getElementById("aud").style.display = "inline-block"; setAudioOnly(false);
     startMeter(stream);
     rtc.setStream(stream);
-    stream.getVideoTracks()[0].onended = function () { if (!stream) return; setAudioOnly(true); ai.textContent = "ECRAN PERDU : le son continue pour les spectateurs. Pour relancer l'image : clique 'Arreter le live' puis 'DEMARRER LE LIVE' et repartage ton ecran."; ai.style.color = "#c00"; };
+    var screenTrack = dispStream ? dispStream.getVideoTracks()[0] : stream.getVideoTracks()[0];
+    screenTrack.onended = function () {
+      if (!stream) return;
+      if (dispStream && window.ZZSCENES) {
+        ZZSCENES.remove("screen"); if (ZZSCENES.scene() !== "cam") ZZSCENES.setScene("pause"); markSceneBtns();
+        ai.textContent = "ECRAN PERDU : le son continue, les spectateurs voient l'ecran de pause. Pour relancer l'image : clique 'Arreter le live' puis 'DEMARRER LE LIVE' et repartage ton ecran."; ai.style.color = "#c00";
+      } else {
+        setAudioOnly(true);
+        ai.textContent = "ECRAN PERDU : le son continue pour les spectateurs. Pour relancer l'image : clique 'Arreter le live' puis 'DEMARRER LE LIVE' et repartage ton ecran."; ai.style.color = "#c00";
+      }
+    };
   };
+  function markSceneBtns() {
+    var bar = document.getElementById("scenebar"); if (!bar || !window.ZZSCENES) return;
+    var cur = ZZSCENES.scene(), hasCam = ZZSCENES.has("cam"), hasScreen = ZZSCENES.has("screen");
+    bar.querySelectorAll("button[data-sc]").forEach(function (b) {
+      var sc = b.getAttribute("data-sc");
+      b.style.outline = sc === cur ? "3px solid #ff3d0a" : "none";
+      b.disabled = (sc === "cam" && !hasCam) || (sc === "pip" && !(hasCam && hasScreen)) || (sc === "ecran" && !hasScreen);
+      b.style.opacity = b.disabled ? "0.4" : "1";
+    });
+    var cb = document.getElementById("camon"); if (cb) cb.style.display = hasCam ? "none" : "inline-block";
+  }
+  function showSceneBar() {
+    var bar = document.getElementById("scenebar"); if (!bar || !window.ZZSCENES) return;
+    bar.style.display = "flex"; markSceneBtns();
+  }
+  (function () {
+    var bar = document.getElementById("scenebar"); if (!bar) return;
+    bar.querySelectorAll("button[data-sc]").forEach(function (b) {
+      b.onclick = function () { if (!window.ZZSCENES) return; ZZSCENES.setScene(b.getAttribute("data-sc")); markSceneBtns(); };
+    });
+    var cb = document.getElementById("camon");
+    if (cb) cb.onclick = async function () {
+      if (!window.ZZSCENES) return;
+      try {
+        var w = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 } }, audio: false });
+        ZZSCENES.add("cam", w.getVideoTracks()[0]);
+        w.getVideoTracks()[0].onended = function () { ZZSCENES.remove("cam"); if (ZZSCENES.scene() === "cam") ZZSCENES.setScene("ecran"); markSceneBtns(); };
+        if (ZZSCENES.scene() === "pause") ZZSCENES.setScene(ZZSCENES.has("screen") ? "pip" : "cam");
+        markSceneBtns();
+      } catch (e) { cb.textContent = "Camera refusee"; setTimeout(function () { cb.textContent = "Activer la camera"; }, 2500); }
+    };
+  })();
   document.getElementById("addaudio").onclick = async function () {
     var sel = document.getElementById("adev");
     try {
@@ -162,6 +218,11 @@
     stopMeter();
     if (window.ZZAUDIO) ZZAUDIO.close();
     var mx = document.getElementById("mixbox"); if (mx) mx.remove();
+    if (dispStream) { dispStream.getTracks().forEach(function (t) { t.stop(); }); dispStream = null; }
+    if (window.ZZSCENES) {
+      try { ZZSCENES.remove("cam"); ZZSCENES.remove("screen"); ZZSCENES.setScene("pause"); } catch (e) {}
+      var sb = document.getElementById("scenebar"); if (sb) sb.style.display = "none";
+    }
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     if (rtc) rtc.setStream(null);
     stream = null; v.srcObject = null;
