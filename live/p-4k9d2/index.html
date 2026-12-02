@@ -13,8 +13,8 @@
   * { border-radius: 0 !important; box-shadow: none !important; font-family: Arial, Helvetica, sans-serif !important; }
   body { background: var(--page-bg); }
   .wrap { max-width: none; padding: 0; }
-  .video { width: min(96vw, calc((100vh - 290px) * 16 / 9 / (1 - var(--crop, 0.08)))); max-width: none; margin: 84px auto 0; border: var(--frame-width) solid var(--frame-color); aspect-ratio: calc(16 / 9 / (1 - var(--crop, 0.08))) !important; }
-  .video video#v { top: auto !important; bottom: 0 !important; height: calc(100% / (1 - var(--crop, 0.08))) !important; }
+  .video { width: min(96vw, calc((100vh - 290px) * 16 / 9 / (1 - var(--crop, 0)))); max-width: none; margin: 84px auto 0; border: var(--frame-width) solid var(--frame-color); aspect-ratio: calc(16 / 9 / (1 - var(--crop, 0))) !important; }
+  .video video#v { top: auto !important; bottom: 0 !important; height: calc(100% / (1 - var(--crop, 0))) !important; }
   .bar { justify-content: center; }
   .chat, .links, footer, .bar, .banner { display: none !important; }
   #bands { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: #fff; }
@@ -25,6 +25,7 @@
   @keyframes mr { from { transform: translate3d(0, 0, 0) rotate(calc(var(--rot) - 7deg)); } to { transform: translate3d(calc(var(--dist) * .5), calc(var(--dist) * .3), 0) rotate(calc(var(--rot) + 9deg)); } }
   @keyframes ms { from { transform: translate3d(calc(var(--dist) * .6), calc(var(--dist) * -.5), 0) rotate(calc(var(--rot) + 4deg)) scaleY(.7); } to { transform: translate3d(calc(var(--dist) * -.6), calc(var(--dist) * .5), 0) rotate(calc(var(--rot) - 6deg)) scaleY(1.25); } }
   #ov, #snd { display: none !important; }
+  #tapplay { position: absolute; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.62); color: #fff; font: 700 17px Arial, Helvetica, sans-serif; letter-spacing: 1px; text-align: center; cursor: pointer; padding: 0 18px; box-sizing: border-box; }
   #vol { position: absolute; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; height: 40px; background: #000; color: #fff; }
   #volrange { width: 0; opacity: 0; margin: 0; padding: 0; transition: width .15s, opacity .15s; accent-color: #fff; height: 4px; }
   #vol:hover #volrange, #vol.open #volrange { width: 90px; opacity: 1; margin: 0 6px 0 10px; }
@@ -38,12 +39,13 @@
   #live i { width: 14px; height: 14px; border-radius: 50% !important; background: #ff1a1a; animation: blink 1s linear infinite; }
   @keyframes blink { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
   @media (max-width: 700px) { #who { height: 60px; } .video { margin-top: 70px !important; } #avatar { width: 44px; height: 44px; } #live { font-size: 15px; padding: 0; } .video { width: 96vw !important; } }
-  @media (orientation: landscape) { #who { height: 46px; padding: 0 10px; } #avatar { width: 36px; height: 36px; } #live { font-size: 14px; } .video { margin-top: 46px !important; width: min(100vw, calc((100vh - 46px) * 16 / 9 / (1 - var(--crop, 0.08)))) !important; } }
+  @media (orientation: landscape) { #who { height: 46px; padding: 0 10px; } #avatar { width: 36px; height: 36px; } #live { font-size: 14px; } .video { margin-top: 46px !important; width: min(100vw, calc((100vh - 46px) * 16 / 9 / (1 - var(--crop, 0)))) !important; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   #status { font-size: 0 !important; color: transparent !important; background: transparent !important; position: absolute !important; inset: 0 !important; transform: none !important; }
   #status::after, #spin::after { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50% !important; animation: spin .9s linear infinite; box-sizing: border-box; }
   #btns { position: fixed; left: 16px; bottom: 14px; z-index: 6; display: flex; gap: 12px; align-items: center; }
-  #btns #tip, #btns #gifb, #btns #hrtb { position: static !important; left: auto !important; bottom: auto !important; height: 38px !important; min-width: 64px; padding: 0 14px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13px Arial, Helvetica, sans-serif !important; letter-spacing: 1px; }
+  #btns #tip, #btns #gifb, #btns #hrtb { background: rgba(0,0,0,.72) !important; }
+  #btns #tip, #btns #gifb, #btns #hrtb, #btns #airbtn { position: static !important; left: auto !important; bottom: auto !important; height: 38px !important; min-width: 64px; padding: 0 14px !important; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 13px Arial, Helvetica, sans-serif !important; letter-spacing: 1px; }
   #btns #hrtb { display: none; }
   #btns #hrtb.on { display: inline-flex; }
   #tip { position: fixed; left: 16px; bottom: 14px; z-index: 6; background: #000; color: #fff; font: 700 13px Arial, Helvetica, sans-serif; letter-spacing: 1px; text-decoration: none; padding: 9px 14px; border-radius: 0; }
@@ -84,7 +86,7 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
   })();
   /* Rangee de boutons en bas: TIP, GIF, coeur avec ecarts identiques */
   (function () { var w = document.createElement("div"); w.id = "btns";
-    function go() { document.body.appendChild(w); ["tip", "gifb", "hrtb"].forEach(function (id) { var e = document.getElementById(id); if (e && e.parentNode !== w) w.appendChild(e); }); }
+    function go() { document.body.appendChild(w); ["tip", "gifb", "hrtb", "airbtn"].forEach(function (id) { var e = document.getElementById(id); if (e && e.parentNode !== w) w.appendChild(e); }); }
     if (document.body) go(); var n = 0, t = setInterval(function () { go(); if (++n > 20) clearInterval(t); }, 500); })();
   (function () { try { var b = localStorage.getItem("zzBg"); if (b) window.ZZ_onBg(b); var n = localStorage.getItem("zzBan"); if (n) window.ZZ_onBan(n); } catch (e) {}
   })();
@@ -95,7 +97,7 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
 <a id="tip" href="https://zzzzz-games.github.io/don/" target="_blank" rel="noopener noreferrer">TIP</a>
 <div id="who"><div id="avatar"></div><div id="live"><i></i>LIVE</div></div>
 <div class="wrap">
-  <div class="video"><video id="v" playsinline autoplay muted></video><div class="status" id="status">Connexion...</div><div id="vol"><input type="range" id="volrange" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button id="volbtn" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18 6a8.5 8.5 0 0 1 0 12l-1.4-1.4a6.5 6.5 0 0 0 0-9.2z"/><path class="x" d="M15 9.4 16.4 8l2.1 2.1L20.6 8 22 9.4l-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></button></div></div>
+  <div class="video"><video id="v" playsinline autoplay muted></video><div id="tapplay" role="button"></div><div class="status" id="status">Connexion...</div><div id="vol"><input type="range" id="volrange" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button id="volbtn" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2zM18 6a8.5 8.5 0 0 1 0 12l-1.4-1.4a6.5 6.5 0 0 0 0-9.2z"/><path class="x" d="M15 9.4 16.4 8l2.1 2.1L20.6 8 22 9.4l-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></button></div></div>
   <div class="bar"><button id="snd" class="sec" style="display:none">Activer le son</button><span id="info"></span></div>
   <div class="chat">
     <div class="log" id="log"></div>
@@ -134,6 +136,13 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
     sl.oninput = function () { v.volume = parseFloat(sl.value); if (v.volume > 0 && v.muted) { v.muted = false; userMuted = false; v.play().catch(function () {}); } paint(); pop(); };
     sl.value = v.volume; paint();
     setInterval(function () { if (v.srcObject && v.paused) v.play().catch(function () {}); }, 2000);
+    var tp = document.getElementById("tapplay"), tpT0 = Date.now();
+    function tpaint() { var s = v.srcObject, st = (document.getElementById("status") || {}).textContent || "";
+      if (s && (v.paused || v.readyState < 2)) { tp.textContent = "\u25B6 TOUCHER POUR VOIR LE LIVE"; tp.style.display = "flex"; }
+      else if (!s && Date.now() - tpT0 > 8000 && !/termin|retir/.test(st)) { tp.textContent = "PAS D'IMAGE ? TOUCHER POUR REESSAYER"; tp.style.display = "flex"; }
+      else { tp.style.display = "none"; } }
+    tp.onclick = function () { if (v.srcObject) { userMuted = false; v.muted = false; if (v.volume === 0) { v.volume = 0.8; sl.value = 0.8; } v.play().catch(function () { v.muted = true; v.play().catch(function () {}); }); paint(); } else { location.reload(); } };
+    setInterval(tpaint, 1000); tpaint();
     setInterval(chk, 1500); ["playing", "pause", "emptied", "ended"].forEach(function (e) { v.addEventListener(e, chk); }); chk();
   })();
 </script>
@@ -143,11 +152,11 @@ window.ZZ_onBg = function (d) { if (!zzOkImg(d)) return; var b = document.getEle
 <script src="../direct/common.js?v=3"></script>
 <script src="../direct/rtc.js?v=14"></script>
 <script>var LINKS = [{t: "Jeux", u: "https://zzzzz-games.github.io/"}];</script>
-<script src="../direct/viewer.js?v=11"></script>
+<script src="../direct/viewer.js?v=12"></script>
 <script src="chat.js?v=7"></script>
 <script src="allo.js?v=3"></script>
 <script src="gkey.js?v=3"></script>
 <script src="gif.js?v=7"></script>
-<script src="heart.js?v=5"></script>
+<script src="heart.js?v=6"></script>
 </body>
 </html>
