@@ -75,6 +75,26 @@
   });
   snd.onclick = function () { setMuted(!v.muted); };
   window.__zz = { pc: function () { return rtc.pc(); } };
+  /* indicateur qualite discret cote spectateur : fps recus, perte, gigue. Calcule localement, rien d'envoye. */
+  var qualEl = document.createElement("div"); qualEl.id = "qual";
+  qualEl.style.cssText = "position:fixed;left:6px;bottom:6px;font:11px Arial,Helvetica,sans-serif;color:#7dff9b;background:rgba(0,0,0,.55);padding:2px 6px;display:none;z-index:50";
+  document.body.appendChild(qualEl);
+  var qPrev = null;
+  setInterval(async function () {
+    var p = rtc && rtc.pc ? rtc.pc() : null;
+    if (!p || !v.srcObject) { qualEl.style.display = "none"; qPrev = null; return; }
+    try {
+      var st = await p.getStats(), fps = 0, jit = 0, lost = 0, recv = 0;
+      st.forEach(function (s) { if (s.type === "inbound-rtp" && s.kind === "video") { fps = s.framesPerSecond || 0; jit = (s.jitter || 0) * 1000; lost = s.packetsLost || 0; recv = s.packetsReceived || 0; } });
+      if (!recv && !fps) { qualEl.style.display = "none"; return; }
+      var frac = 0;
+      if (qPrev) { var dL = lost - qPrev.lost, dR = recv - qPrev.recv; if (dL + dR > 0) frac = dL / (dL + dR); }
+      qPrev = { lost: lost, recv: recv };
+      qualEl.textContent = Math.round(fps) + " i/s - perte " + (frac * 100).toFixed(1) + " % - gigue " + Math.round(jit) + " ms";
+      qualEl.style.color = (frac > 0.035 || (fps > 0 && fps < 12)) ? "#ff6b6b" : "#7dff9b";
+      qualEl.style.display = "block";
+    } catch (e) {}
+  }, 2000);
   function send() {
     var x = textEl.value.trim(), n = (nameEl.value.trim() || "Anonyme").slice(0, 20);
     if (!x || !rtc.isOpen()) return;
