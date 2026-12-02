@@ -50,6 +50,7 @@
 ## Alertes
 - Quand un spectateur clique **TIP** (don) ou envoie un **GIF**, tu entends un bip et un bandeau s'affiche sur ta page.
 - Bouton **Alertes : OUI/NON** pour couper ces bips (le réglage est mémorisé).
+- **Alertes navigateur** (bouton dans la barre du haut) : ton navigateur te prévient même si tu es sur un autre onglet quand un spectateur arrive ou part, si la santé du live passe en rouge, ou si le son se coupe plus de 10 s. Le navigateur demande ton accord au premier clic ; OUI/NON mémorisé.
 
 ## Enregistrer ton live (bouton REC)
 - **REC** enregistre écran + son sur ton PC. Rien n'est envoyé ailleurs.
