@@ -178,6 +178,36 @@
       else if (p.a === "ok" && p.l && typeof p.l.g === "string" && ID_RE.test(p.l.g)) { spawn(sid(p.k), p.l.g, sid(p.l.i)); }
     });
   }
+  /* ---------- alertes diffuseur: TIP et nouveau GIF (son + bandeau discret) ---------- */
+  var alertOn = true, lastTip = 0, tipSeen = {}, ac = null;
+  try { alertOn = localStorage.getItem("zzGAlert") !== "0"; } catch (e) {}
+  function beep() {
+    if (!HOST || !alertOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.25);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.26);
+    } catch (e) {}
+  }
+  var toastT = 0;
+  function toast(t) {
+    if (!HOST) return;
+    var d = document.getElementById("gtoast");
+    if (!d) { d = document.createElement("div"); d.id = "gtoast"; d.style.cssText = "position:fixed;top:10px;right:10px;z-index:99;background:#000;color:#fff;font:700 14px Arial,Helvetica,sans-serif;padding:10px 16px;border:2px solid #ff3d0a;display:none;max-width:70vw"; document.body.appendChild(d); }
+    d.textContent = t; d.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(function () { d.style.display = "none"; }, 4000);
+  }
+  function onTip(p) {
+    if (!HOST || !p || typeof p.i !== "string") return;
+    var i = sid(p.i), now = Date.now(); if (!i) return;
+    if (tipSeen[i] && now - tipSeen[i] < 60000) return; tipSeen[i] = now; /* 1 alerte TIP / spectateur / minute */
+    toast("TIP ! Un spectateur ouvre la page don"); beep();
+  }
+  function sendTip() {
+    var now = Date.now(); if (now - lastTip < 60000 || !ch) return; lastTip = now;
+    try { ch.send({ type: "broadcast", event: "tip", payload: { i: sid(me) } }); } catch (e) {}
+  }
+
   function connect() {
     if (!window.supabase) return;
     var sb = window.supabase.createClient(URL_, KEY, { realtime: { params: { eventsPerSecond: 12 } } });
@@ -185,6 +215,7 @@
     ch.on("broadcast", { event: "gif" }, function (m) { onGif(m && m.payload); });
     ch.on("broadcast", { event: "gmod" }, function (m) { onMod(m && m.payload); });
     ch.on("broadcast", { event: "gp" }, function (m) { onGp(m && m.payload); });
+    ch.on("broadcast", { event: "tip" }, function (m) { onTip(m && m.payload); });
     ch.on("presence", { event: "sync" }, updCount);
     ch.subscribe(function (s) { if (s === "SUBSCRIBED") { if (HOST) setTimeout(sendState, 800); else try { ch.track({ t: Date.now() }); } catch (e) {} } });
     if (HOST) setInterval(sendState, 10000);
@@ -242,10 +273,12 @@
       "#gifh a{background:#000;color:#fff;padding:3px 8px;cursor:pointer;font-size:13px}#gifh .l{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;min-height:20px}#gifh .it{border:2px solid #111;width:96px;font-size:12px;text-align:center}#gifh .it img{width:92px;height:92px;object-fit:cover;display:block}#gifh .it.p{border-color:#ff3d0a}#gifh .it div{display:flex;gap:2px;justify-content:center;padding:2px}";
     document.head.appendChild(st);
     hostBox = document.createElement("div"); hostBox.id = "gifh";
-    hostBox.innerHTML = '<div class="t"><b>GIFs</b><a id="gap">Approbation: NON</a><a id="gcl">Tout effacer</a><a id="gub">Debloquer tous</a></div><div class="l" id="gl"></div>';
+    hostBox.innerHTML = '<div class="t"><b>GIFs</b><a id="gap">Approbation: NON</a><a id="gal">Alertes: ' + (alertOn ? "OUI" : "NON") + '</a><a id="gcl">Tout effacer</a><a id="gub">Debloquer tous</a></div><div class="l" id="gl"></div>';
     document.body.appendChild(hostBox); hostList = hostBox.querySelector("#gl");
     var ap = hostBox.querySelector("#gap");
     ap.onclick = function () { approve = !approve; ap.textContent = "Approbation: " + (approve ? "OUI" : "NON"); sendState(); };
+    var al = hostBox.querySelector("#gal");
+    al.onclick = function () { alertOn = !alertOn; al.textContent = "Alertes: " + (alertOn ? "OUI" : "NON"); try { localStorage.setItem("zzGAlert", alertOn ? "1" : "0"); } catch (e) {} };
     hostBox.querySelector("#gcl").onclick = function () { hostList.innerHTML = ""; mod({ a: "clear" }); };
     hostBox.querySelector("#gub").onclick = function () { bi = {}; saveBlocks(); sendState(); };
   }
@@ -260,10 +293,11 @@
     btn("x", function () { mod({ a: "del", k: o.k }); done(); });
     btn("bloquer", function () { bi[o.i] = 1; saveBlocks(); sendState(); mod({ a: "del", k: o.k }); done(); });
     d.appendChild(row); hostList.insertBefore(d, hostList.firstChild); while (hostList.children.length > 30) hostList.removeChild(hostList.lastChild);
+    toast(pending ? "GIF a valider" : "Nouveau GIF"); beep();
   }
 
   function init() {
-    if (HOST) buildHost(); else { buildCounter(); if (GKEY) buildPicker(); }
+    if (HOST) buildHost(); else { buildCounter(); if (GKEY) buildPicker(); var tip = document.getElementById("tip"); if (tip) tip.addEventListener("click", sendTip); }
     if (HOST || GKEY || true) connect();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
