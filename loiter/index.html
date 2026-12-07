@@ -90,7 +90,7 @@
    tape 05 / loiter — traîner la nuit. ZZzzz.
    Tout est fait maison : dessin procédural + sons WebAudio.
    ============================================================ */
-const VER = 'v1.2';
+const VER = 'v1.4';
 const BW = 195, BH = 422;           // buffer interne (basse rés, façon PS1)
 const WORLD = 960;                  // largeur du monde (px buffer)
 const GROUND = 300;                 // ligne de sol
@@ -180,10 +180,11 @@ let grainF=0, grainT=0;
    AUDIO — tout synthétisé, rien d'emprunté
    ============================================================ */
 let AC=null, master=null, musGain=null, ambGain=null, muted=false;
+try{ muted = localStorage.getItem('loiter-muted')==='1'; }catch(e){}
 function audioInit(){
   if(AC) return;
   AC = new (window.AudioContext||window.webkitAudioContext)();
-  master = AC.createGain(); master.gain.value = 0.9;
+  master = AC.createGain(); master.gain.value = muted?0:0.9;
   const comp = AC.createDynamicsCompressor();
   master.connect(comp); comp.connect(AC.destination);
   musGain = AC.createGain(); musGain.gain.value = 0.55; musGain.connect(master);
@@ -604,9 +605,11 @@ const keys={left:false,right:false};
 $('act').addEventListener('click', e=>{ e.stopPropagation(); interact(); });
 $('mute').addEventListener('click', e=>{
   e.stopPropagation(); muted=!muted;
+  try{ localStorage.setItem('loiter-muted', muted?'1':'0'); }catch(e){}
   if(master) master.gain.value = muted?0:0.9;
   $('mute').textContent = muted?'✕':'♪';
 });
+if(muted) $('mute').textContent='✕';
 $('start').addEventListener('pointerdown', ()=>{
   if(S.started) return;
   S.started=true; $('start').style.display='none';
