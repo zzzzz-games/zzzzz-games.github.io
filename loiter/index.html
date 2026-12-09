@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -25,21 +25,21 @@
   #tracking { position:fixed; left:0; width:100%; height:3px; background:rgba(255,255,255,.06); z-index:7; pointer-events:none; opacity:0; }
   /* UI */
   .ui { position:fixed; z-index:10; }
-  #objective { top:14px; left:12px; right:82px; font-size:24px; line-height:1.05; color:#fff;
+  #objective { top:calc(14px + env(safe-area-inset-top, 0px)); left:12px; right:82px; font-size:24px; line-height:1.05; color:#fff;
     text-shadow:2px 2px 0 #000; background:rgba(0,0,0,.45); padding:8px 10px; border:2px solid rgba(255,255,255,.25); }
   #objective .tag { color:#ffb35c; }
-  #clock { top:14px; right:12px; font-size:24px; color:#ffb35c; text-shadow:2px 2px 0 #000;
+  #clock { top:calc(14px + env(safe-area-inset-top, 0px)); right:12px; font-size:24px; color:#ffb35c; text-shadow:2px 2px 0 #000;
     background:rgba(0,0,0,.45); padding:8px 10px; border:2px solid rgba(255,255,255,.25); min-width:52px; text-align:center; }
-  #toast { left:50%; bottom:118px; transform:translateX(-50%); max-width:86vw; text-align:center;
+  #toast { left:50%; bottom:calc(118px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); max-width:86vw; text-align:center;
     font-size:26px; line-height:1.05; color:#fff; text-shadow:2px 2px 0 #000;
     background:rgba(0,0,0,.55); padding:10px 14px; border:2px solid rgba(255,255,255,.3); display:none; }
-  #act { left:50%; bottom:26px; transform:translateX(-50%); font-family:'VT323',monospace;
+  #act { left:50%; bottom:calc(26px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); font-family:'VT323',monospace;
     font-size:26px; color:#000; background:#fff; border:none; padding:14px 22px; min-width:240px;
     display:none; text-transform:uppercase; letter-spacing:1px; box-shadow:4px 4px 0 rgba(255,255,255,.25); }
   #act:active { transform:translateX(-50%) translateY(2px); box-shadow:2px 2px 0 rgba(255,255,255,.25); }
-  #mute { bottom:12px; right:12px; width:44px; height:44px; font-size:24px; color:#fff; background:rgba(0,0,0,.45);
+  #mute { bottom:calc(12px + env(safe-area-inset-bottom, 0px)); right:calc(12px + env(safe-area-inset-right, 0px)); width:44px; height:44px; font-size:24px; color:#fff; background:rgba(0,0,0,.45);
     border:2px solid rgba(255,255,255,.25); text-align:center; line-height:40px; z-index:11; }
-  #hint { left:12px; bottom:12px; font-size:18px; color:rgba(255,255,255,.5); text-shadow:1px 1px 0 #000; }
+  #hint { left:calc(12px + env(safe-area-inset-left, 0px)); bottom:calc(12px + env(safe-area-inset-bottom, 0px)); font-size:18px; color:rgba(255,255,255,.5); text-shadow:1px 1px 0 #000; }
   /* overlays */
   .screen { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.88); display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:24px; }
@@ -90,7 +90,7 @@
    tape 05 / loiter — traîner la nuit. ZZzzz.
    Tout est fait maison : dessin procédural + sons WebAudio.
    ============================================================ */
-const VER = 'v1.4';
+const VER = 'v1.5';
 const BW = 195, BH = 422;           // buffer interne (basse rés, façon PS1)
 const WORLD = 960;                  // largeur du monde (px buffer)
 const GROUND = 300;                 // ligne de sol
